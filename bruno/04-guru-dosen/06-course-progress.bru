@@ -1,0 +1,22 @@
+meta {
+  name: DSN-06 Progres Mata Kuliah
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/guru-dosen/courses/{{idMataKuliah}}/progress
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

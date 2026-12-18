@@ -1,0 +1,44 @@
+meta {
+  name: DSN-07 Create Tugas Akademik
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/guru-dosen/academic-tasks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "id_mata_kuliah": {{idMataKuliah}},
+    "judul_tugas": "Tugas Akademik Bruno {{suffix}}",
+    "deskripsi": "Tugas akademik dibuat via Bruno JWT.",
+    "deadline": "2026-12-26T16:00:00.000Z"
+  }
+}
+
+script:pre-request {
+  const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+  bru.setVar("suffix", stamp);
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body && body.data) {
+    bru.setEnvVar("idAcademicTask", body.data.id_tugas);
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+

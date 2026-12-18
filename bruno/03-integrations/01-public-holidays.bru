@@ -1,0 +1,29 @@
+meta {
+  name: INT-01 Hari Libur Nasional (Nager.Date)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/integrations/holidays?year=2026
+  body: none
+  auth: bearer
+}
+
+params:query {
+  year: 2026
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK & data hari libur ID", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().data;
+    expect(data.countryCode).to.equal("ID");
+    expect(data.holidays).to.be.an("array");
+  });
+}
+

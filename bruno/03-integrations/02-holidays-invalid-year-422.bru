@@ -1,0 +1,27 @@
+meta {
+  name: INT-02 Validasi Tahun Tidak Valid (422)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/integrations/holidays?year=1800
+  body: none
+  auth: bearer
+}
+
+params:query {
+  year: 1800
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 422 VALIDATION_ERROR", function () {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getBody().error.code).to.equal("VALIDATION_ERROR");
+  });
+}
+

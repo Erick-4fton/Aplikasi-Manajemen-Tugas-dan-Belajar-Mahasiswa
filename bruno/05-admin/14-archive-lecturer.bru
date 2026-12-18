@@ -1,0 +1,22 @@
+meta {
+  name: ADM-14 Arsipkan Guru/Dosen
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/admin/lecturers/{{idLecturer}}/archive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 atau 422 jika masih mengampu MK aktif", function () {
+    expect([200, 422]).to.include(res.getStatus());
+  });
+}
+

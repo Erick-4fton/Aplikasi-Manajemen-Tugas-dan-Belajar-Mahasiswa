@@ -1,0 +1,22 @@
+meta {
+  name: ACC-01 Profil Akun Saya
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/account
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

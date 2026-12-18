@@ -1,0 +1,23 @@
+meta {
+  name: MHS-01 Dashboard Mahasiswa
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/dashboard
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("object");
+  });
+}
+

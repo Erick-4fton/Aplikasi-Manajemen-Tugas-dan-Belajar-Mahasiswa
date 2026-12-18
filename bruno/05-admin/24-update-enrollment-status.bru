@@ -1,0 +1,28 @@
+meta {
+  name: ADM-24 Update Status Enrollment
+  type: http
+  seq: 24
+}
+
+put {
+  url: {{baseUrl}}/admin/enrollments/{{idEnrollment}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "status": "Selesai"
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

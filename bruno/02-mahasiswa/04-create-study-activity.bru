@@ -1,0 +1,44 @@
+meta {
+  name: MHS-04 Create Aktivitas Belajar
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/mahasiswa/study-activities
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "judul_aktivitas": "Sesi Belajar Bruno {{suffix}}",
+    "materi_belajar": "Latihan REST API dan JWT",
+    "waktu_mulai": "2026-12-18T09:00:00.000Z",
+    "durasi_menit": 60
+  }
+}
+
+script:pre-request {
+  const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+  bru.setVar("suffix", stamp);
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body && body.data) {
+    bru.setEnvVar("idAktivitas", body.data.id_aktivitas);
+  }
+}
+
+tests {
+  test("Create Aktivitas Belajar 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.durasi_menit).to.equal(60);
+  });
+}
+

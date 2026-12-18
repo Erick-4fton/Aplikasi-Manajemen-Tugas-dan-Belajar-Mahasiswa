@@ -1,0 +1,36 @@
+meta {
+  name: ADM-20 Update Mata Kuliah
+  type: http
+  seq: 20
+}
+
+put {
+  url: {{baseUrl}}/admin/courses/{{idMataKuliah}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "kode_mata_kuliah": "MK{{suffix}}",
+    "nama_mata_kuliah": "Mata Kuliah Bruno Diperbarui",
+    "guru_dosen_id": {{idLecturer}},
+    "row_version": {{rowVersion}}
+  }
+}
+
+script:pre-request {
+  const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+  bru.setVar("suffix", stamp);
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

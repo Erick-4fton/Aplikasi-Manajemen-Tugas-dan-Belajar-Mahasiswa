@@ -1,24 +1,31 @@
+# Logs & OS
 *.log
 .DS_Store
+Thumbs.db
+
+# Environment files
 .env
+.env*.local
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
+
+# Node / Next.js
+/node_modules
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+/src/generated/prisma/
+
+# Testing & Coverage
+/coverage/
+/playwright-report/
+/test-results/
+/backups/
+
+# IDE
 /.fleet
 /.idea
 /.nova
-/.phpunit.cache
 /.vscode
 /.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
-Homestead.json
-Homestead.yaml
-Thumbs.db

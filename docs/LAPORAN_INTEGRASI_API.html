@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Laporan Integrasi API — Aplikasi Manajemen Tugas dan Belajar Mahasiswa</title>
+  <style>
+    @page { size: A4; margin: 16mm 14mm; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #0f172a;
+      line-height: 1.48;
+      font-size: 11px;
+      margin: 0;
+    }
+    h1 { font-size: 20px; margin: 0 0 4px; color: #0b5ed7; }
+    h2 { font-size: 14px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #e2e8f0; color: #1e293b; page-break-after: avoid; }
+    h3 { font-size: 12px; margin: 12px 0 6px; color: #334155; page-break-after: avoid; }
+    p, li { margin: 4px 0; }
+    .subtitle { color: #475569; font-size: 12px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 10.5px; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    code { background: #f1f5f9; padding: 1px 4px; border-radius: 3px; font-size: 10px; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 9.5px;
+      line-height: 1.38;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 6px 0 10px;
+      page-break-inside: avoid;
+    }
+    .figure { margin: 10px 0 14px; page-break-inside: avoid; }
+    .figure img { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; display: block; }
+    .caption { font-size: 10px; color: #475569; margin-top: 4px; text-align: center; }
+    .badge-ok { color: #15803d; font-weight: 700; }
+    .page-break { page-break-before: always; }
+  </style>
+</head>
+<body>
+  <h1>LAPORAN TUGAS INDIVIDU: INTEGRASI API &amp; SISTEM PAKAR</h1>
+  <div class="subtitle">Aplikasi Manajemen Tugas dan Belajar Mahasiswa — Next.js 15.5.29 + Node.js 22 LTS + Prisma 7.10.1 + MySQL 8.4 + Redis 8</div>
+
+  <table>
+    <tr><th style="width:24%">Komponen</th><th>Detail Implementasi</th></tr>
+    <tr><td><strong>Fitur Integrasi</strong></td><td><strong>Holiday-Aware Study Planner</strong>: Integrasi API Eksternal (<code>Nager.Date Public Holidays API</code>) + API Internal (Next.js/Node.js + MySQL) + Cache Redis 24 jam + Mesin Sistem Pakar <em>Forward-Chaining</em> (<code>R1–R6</code>).</td></tr>
+    <tr><td><strong>Endpoint API</strong></td><td><code>GET /api/integrations/holidays</code> dan <code>GET /api/mahasiswa/study-recommendations</code></td></tr>
+    <tr><td><strong>Halaman UI</strong></td><td><code>/mahasiswa/study-planner</code> (terintegrasi di sidebar Mahasiswa, mendukung Light &amp; Dark mode).</td></tr>
+    <tr><td><strong>Tanggal Uji</strong></td><td>1 Desember 2026 (seluruh pengujian otomatis &amp; live API lulus).</td></tr>
+  </table>
+
+  <h2>1. Arsitektur &amp; Alur Integrasi Data</h2>
+  <p>
+    Mahasiswa membutuhkan perencanaan belajar yang mempertimbangkan tenggat tugas akademik/pribadi serta hari libur nasional.
+    Server Next.js (Node.js) bertindak sebagai orkestrator yang: (1) memvalidasi parameter query memakai <strong>Zod 4.6.7</strong>,
+    (2) memeriksa autentikasi sesi <strong>Better Auth 1.7.29</strong> dan <em>rate limit</em> <strong>Redis 8</strong>,
+    (3) mengambil daftar hari libur nasional Indonesia dari <code>https://date.nager.at/api/v3/PublicHolidays/{year}/ID</code> dengan
+    cache Redis TTL 24 jam dan timeout 5 detik, (4) membaca data tugas aktif &amp; aktivitas belajar milik mahasiswa dari <strong>MySQL 8.4</strong> via Prisma,
+    lalu (5) menghitung skor urgensi (0–100) serta rekomendasi jadwal belajar melalui <strong>Mesin Sistem Pakar</strong> berbasis 6 aturan (<code>R1–R6</code>).
+  </p>
+
+  <h2>2. Struktur Source Code</h2>
+  <table>
+    <tr><th>File</th><th>Fungsi</th></tr>
+    <tr><td><code>src/modules/integrations/schemas.ts</code></td><td>Skema Zod query <code>year</code>, <code>days</code>, <code>refresh</code> &amp; validasi JSON upstream.</td></tr>
+    <tr><td><code>src/modules/integrations/holidays.ts</code></td><td>Klien API <code>Nager.Date</code> (SSRF-safe hardcoded host), timeout 5s, &amp; cache Redis 24 jam.</td></tr>
+    <tr><td><code>src/modules/integrations/expert-engine.ts</code></td><td>Mesin Sistem Pakar <code>R1_OVERDUE_OR_TODAY</code> s.d. <code>R6_NO_STUDY_PLAN</code>.</td></tr>
+    <tr><td><code>src/modules/integrations/service.ts</code></td><td>Integrasi query MySQL Mahasiswa + API hari libur + mode degradasi.</td></tr>
+    <tr><td><code>src/app/api/integrations/holidays/route.ts</code></td><td>REST endpoint <code>GET /api/integrations/holidays</code>.</td></tr>
+    <tr><td><code>src/app/api/mahasiswa/study-recommendations/route.ts</code></td><td>REST endpoint <code>GET /api/mahasiswa/study-recommendations</code>.</td></tr>
+    <tr><td><code>src/components/integrations/StudyPlannerClient.tsx</code></td><td>Antarmuka React/Bootstrap 5.3 dengan <em>human-in-the-loop</em> ke form aktivitas belajar.</td></tr>
+    <tr><td><code>tests/unit/api-integration-expert.test.ts</code> &amp; <code>tests/integration/api-integration-holidays.test.ts</code></td><td>Pengujian otomatis aturan Sistem Pakar &amp; 4 skenario integrasi API (sukses &amp; gagal).</td></tr>
+  </table>
+
+  <h2>3. Dokumentasi API (URL, Method, Parameter &amp; Contoh JSON)</h2>
+
+  <h3>3.1 GET /api/integrations/holidays</h3>
+  <p><strong>Auth:</strong> Wajib login (semua role) | <strong>Rate Limit:</strong> 30 req/menit | <strong>Parameter:</strong> <code>year</code> (2000–2100), <code>refresh</code> (<code>true|false|1|0</code>).</p>
+<pre>GET /api/integrations/holidays?year=2026
+
+HTTP/1.1 200 OK
+{
+  "data": {
+    "countryCode": "ID",
+    "year": 2026,
+    "source": "cache",
+    "cachedAt": "2026-12-01T07:43:23.016Z",
+    "total": 8,
+    "holidays": [
+      { "date": "2026-01-01", "localName": "Tahun Baru Masehi", "name": "New Year's Day", "countryCode": "ID", "global": true, "types": ["Public"] },
+      { "date": "2026-12-25", "localName": "Hari Raya Natal", "name": "Christmas Day", "countryCode": "ID", "global": true, "types": ["Public"] }
+    ]
+  }
+}</pre>
+
+  <h3>3.2 GET /api/mahasiswa/study-recommendations</h3>
+  <p><strong>Auth:</strong> Role <code>mahasiswa</code> | <strong>Rate Limit:</strong> 30 req/menit | <strong>Parameter:</strong> <code>year</code> (2000–2100), <code>days</code> (1–60, default 14).</p>
+<pre>GET /api/mahasiswa/study-recommendations?year=2026&amp;days=30
+
+HTTP/1.1 200 OK
+{
+  "data": {
+    "generatedAt": "2026-12-01T07:43:24.924Z",
+    "year": 2026,
+    "horizonDays": 30,
+    "holidaySyncStatus": "ok",
+    "holidaySource": "cache",
+    "summary": { "totalActiveTasks": 2, "criticalCount": 1, "highCount": 1, "holidayConflictCount": 1, "plannedStudyCount": 0 },
+    "upcomingHolidays": [{ "date": "2026-12-25", "localName": "Hari Raya Natal", "name": "Christmas Day", "countryCode": "ID" }]
+  }
+}</pre>
+
+  <h3>3.3 Contoh Kondisi Gagal (422, 401, 403, 502, 504)</h3>
+<pre>// GET /api/integrations/holidays?year=1800 -> HTTP 422
+{ "error": { "code": "VALIDATION_ERROR", "message": "Input tidak valid.", "fields": { "year": ["Tahun minimal 2000."] } } }
+
+// Tanpa cookie sesi -> HTTP 401
+{ "error": { "code": "UNAUTHENTICATED", "message": "Autentikasi diperlukan untuk mengakses resource ini." } }
+
+// Upstream error/timeout -> HTTP 502 / 504
+{ "error": { "code": "UPSTREAM_ERROR", "message": "Layanan kalender hari libur merespons status HTTP 500." } }</pre>
+
+  <div class="page-break"></div>
+
+  <h2>4. Bukti Pengujian (4 Skenario) &amp; Screenshot Demonstrasi</h2>
+  <table>
+    <tr><th>Skenario</th><th>Kondisi yang Diuji</th><th>Hasil Aktual</th><th>Status</th></tr>
+    <tr><td><strong>1 (Sukses)</strong></td><td>Fetch live <code>Nager.Date (2026/ID)</code> lalu request ulang tanpa <code>refresh</code></td><td>Request 1 <code>source: "upstream"</code> (8 libur), Request 2 <code>source: "cache"</code> (Redis)</td><td class="badge-ok">LULUS</td></tr>
+    <tr><td><strong>2 (Sukses)</strong></td><td>Kombinasi data MySQL + hari libur via Sistem Pakar + render UI</td><td>Skor urgensi &amp; aturan <code>R1–R6</code> dihitung; UI tampil di Light &amp; Dark mode</td><td class="badge-ok">LULUS</td></tr>
+    <tr><td><strong>3 (Gagal)</strong></td><td>Request tanpa login (<code>401</code>), <code>year=1800</code> (<code>422</code>), &amp; role <code>guru_dosen</code> (<code>403</code>)</td><td>Seluruh request gagal ditolak dengan status HTTP &amp; JSON error tepat</td><td class="badge-ok">LULUS</td></tr>
+    <tr><td><strong>4 (Gagal)</strong></td><td>Simulasi upstream HTTP 500 (<code>502</code>), timeout (<code>504</code>), &amp; degradasi planner</td><td>Error tertangani aman; UI menampilkan peringatan mode degradasi tanpa crash</td><td class="badge-ok">LULUS</td></tr>
+  </table>
+
+  <div class="figure">
+    <img src="../bukti/api-integration/01-study-planner-light.png" alt="Tampilan Planner dan Sistem Pakar Light Mode" />
+    <div class="caption">Gambar 1. Halaman <code>/mahasiswa/study-planner</code> (Light Mode) menampilkan rekomendasi Sistem Pakar &amp; kalender libur nasional Indonesia.</div>
+  </div>
+
+  <div class="figure">
+    <img src="../bukti/api-integration/02-study-planner-dark.png" alt="Tampilan Planner dan Sistem Pakar Dark Mode" />
+    <div class="caption">Gambar 2. Halaman <code>/mahasiswa/study-planner</code> (Dark Mode) dengan paritas tema yang konsisten.</div>
+  </div>
+
+  <div class="figure">
+    <img src="../bukti/api-integration/03-api-scenarios-evidence.png" alt="Bukti respons JSON 4 skenario API" />
+    <div class="caption">Gambar 3. Bukti eksekusi live respons JSON API untuk kondisi sukses (<code>200</code>) dan kondisi gagal (<code>422</code>, <code>401</code>).</div>
+  </div>
+
+  <h2>5. Keamanan API, Penanganan Error &amp; Verifikasi Mandiri AI</h2>
+  <ul>
+    <li><strong>Anti-SSRF:</strong> Host upstream <code>https://date.nager.at/api/v3/PublicHolidays</code> dikunci konstan di server; parameter <code>year</code> dibatasi integer <code>2000–2100</code> via Zod.</li>
+    <li><strong>Auth, RBAC &amp; Privasi:</strong> Validasi sesi database Better Auth (<code>auth_sessions</code>), pembatasan role <code>mahasiswa</code>, serta isolasi query Prisma berdasarkan <code>actor.mahasiswaId</code>.</li>
+    <li><strong>Rate Limiting &amp; Timeout:</strong> Redis rate limit <code>30 req/menit</code> per user dan <code>AbortSignal.timeout(5000)</code> mencegah kehabisan koneksi akibat API eksternal lambat.</li>
+    <li><strong>Prompt AI &amp; Verifikasi Mandiri:</strong> AI digunakan untuk merancang arsitektur integrasi, modul TypeScript, dan skenario uji. Selama verifikasi mandiri ditemukan <em>type error</em> impor guard halaman (<code>@/modules/auth/page-guard</code>) yang langsung dikoreksi menjadi <code>requirePageSession</code> dari <code>@/lib/page-auth</code>, lalu diverifikasi penuh dengan <code>eslint</code>, <code>tsc --noEmit</code>, Vitest unit &amp; integration, <code>next build</code>, dan tangkapan layar Playwright Chromium live.</li>
+  </ul>
+</body>
+</html>
+

@@ -1,0 +1,44 @@
+meta {
+  name: ADM-11 Create Guru/Dosen
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/admin/lecturers
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "nama_lengkap": "Dosen Bruno {{suffix}}",
+    "nip_guru": "198501{{numSuffix}}",
+    "username": "dosen_bruno_{{suffix}}"
+  }
+}
+
+script:pre-request {
+  const num = Math.floor(100000 + Math.random() * 900000).toString();
+  bru.setVar("numSuffix", num);
+  bru.setVar("suffix", num.toLowerCase());
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body && body.data && body.data.lecturer) {
+    bru.setEnvVar("idLecturer", body.data.lecturer.id_guru_dosen);
+  }
+}
+
+tests {
+  test("Status 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.temporaryPassword).to.be.a("string");
+  });
+}
+

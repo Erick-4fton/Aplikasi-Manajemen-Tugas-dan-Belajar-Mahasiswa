@@ -1,0 +1,22 @@
+meta {
+  name: ADM-15 Pulihkan Guru/Dosen
+  type: http
+  seq: 15
+}
+
+patch {
+  url: {{baseUrl}}/admin/lecturers/{{idLecturer}}/restore
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

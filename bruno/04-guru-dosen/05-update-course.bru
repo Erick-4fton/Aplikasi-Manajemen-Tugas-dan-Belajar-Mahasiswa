@@ -1,0 +1,29 @@
+meta {
+  name: DSN-05 Update Nama Mata Kuliah Diampu
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/guru-dosen/courses/{{idMataKuliah}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "nama_mata_kuliah": "Pemrograman Web Lanjut",
+    "row_version": {{rowVersion}}
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

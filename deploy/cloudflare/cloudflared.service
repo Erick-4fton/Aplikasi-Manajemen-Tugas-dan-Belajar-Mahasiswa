@@ -1,0 +1,15 @@
+[Unit]
+Description=Cloudflare Tunnel (cloudflared) for Aplikasi Manajemen Tugas Mahasiswa
+After=network-online.target nextjs-web.service
+Wants=network-online.target
+
+[Service]
+Type=notify
+TimeoutStartSec=0
+EnvironmentFile=-/etc/cloudflared/tunnel.env
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+meta {
+  name: AUTH-06 Register Mahasiswa Baru
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "npm": "2026{{numSuffix}}",
+    "nama_lengkap": "Mahasiswa Bruno {{suffix}}",
+    "username": "mhs_bruno_{{suffix}}",
+    "password": "Password123!",
+    "password_confirmation": "Password123!"
+  }
+}
+
+script:pre-request {
+  const num = Math.floor(100000 + Math.random() * 900000).toString();
+  bru.setVar("numSuffix", num);
+  bru.setVar("suffix", num.toLowerCase());
+}
+
+tests {
+  test("Register 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.user.role).to.equal("mahasiswa");
+  });
+}
+

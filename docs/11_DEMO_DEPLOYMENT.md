@@ -1,216 +1,152 @@
-# 11 — PANDUAN DEPLOYMENT SIMULASI (LOKAL + NGROK)
+# 11 — PANDUAN DEPLOYMENT VM OCI, CUTOVER & ROLLBACK RUNBOOK
 
 | Metadata | Value |
 |---|---|
 | Document ID | DOC-11 |
-| Status | Panduan operasional demo |
-| Target | Laravel 12, PHP 8.4, MySQL 8.4, Bootstrap 5.3 |
-| Sifat | **Simulasi lokal/staging**, bukan server produksi |
+| Version | 2.1.0 |
+| Status | Production & Staging Operational Runbook (`CP-9` Selesai) |
+| Target Stack | Next.js `15.5.29`, React `19.3.1`, TypeScript `5.9.3`, Node.js `22 LTS`, Prisma `7.10.1`, MySQL `8.4 LTS`, Redis `8` (`8.0.6`), BullMQ `6.7.10`, Nginx |
 
-## 1. Tujuan dan batasan
+---
 
-Dokumen ini menjelaskan cara menjalankan aplikasi dan mengeksposnya ke internet
-lewat tunnel ngrok, sesuai instruksi tugas: bila hosting belum tersedia, deployment
-boleh disimulasikan pada lingkungan lokal atau staging.
+## 1. Arsitektur Deployment VM OCI
 
-Batasan yang harus disebutkan pada laporan:
+Aplikasi dijalankan dengan arsitektur **Modular Monolith** pada satu VM Oracle Cloud Infrastructure (OCI) Ubuntu 24.04 LTS:
 
-- Aplikasi berjalan di komputer lokal; tunnel hanya meneruskan trafik.
-- Tautan hanya aktif selama proses `php artisan serve` dan `ngrok` berjalan.
-- Paket gratis ngrok menampilkan halaman peringatan sebelum masuk aplikasi dan
-  memiliki kuota 1 GB transfer serta 20.000 request per bulan.
-- Domain gratis berbentuk `<nama-acak>.ngrok-free.app`/`.ngrok-free.dev`, statis
-  per akun, tanpa custom domain.
-- Backup, monitoring, dan rollback pada dokumen ini masih bersifat prosedur lokal,
-  belum praktik di server produksi.
+- **Nginx (`deploy/nginx/manajemen-tugas.conf`)**: Reverse proxy HTTPS (TLS 1.2/1.3), redirect HTTP → HTTPS, HSTS, dan *security headers*.
+- **`nextjs-web` (`deploy/systemd/nextjs-web.service`)**: Next.js `15.5.29` production server (`npm run start` di `127.0.0.1:3000`).
+- **`bullmq-worker` (`deploy/systemd/bullmq-worker.service`)**: Worker & BullMQ `6.7.10` Job Scheduler (`npm run worker:start`).
+- **Redis `8` (`deploy/redis/redis-production.conf`)**: Terikat di `127.0.0.1:6379` dengan `protected-mode yes`, `maxmemory-policy noeviction`, `appendonly yes`, dan `requirepass`.
+- **MySQL `8.4 LTS`**: `InnoDB`, `utf8mb4`, koneksi TLS produksi (`?ssl=true` pada `DATABASE_URL`).
+- **Linux Cron (`deploy/cron/manajemen-tugas.cron`)**: Backup harian pukul `01:30` WIB dan sinkronisasi scheduler BullMQ setiap 15 menit.
+- **Alternatif PM2**: `deploy/pm2/ecosystem.config.cjs`.
 
-## 2. Prasyarat
+---
 
-| Komponen | Versi yang diuji |
-|---|---|
-| PHP | 8.4.24 (ekstensi `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `bcmath`, `fileinfo`) |
-| Composer | 2.10.x |
-| Node.js | 20.x |
-| MySQL | 8.4.13 |
-| ngrok | agent versi terbaru + akun (authtoken) |
-
-## 3. Instalasi
+## 2. Provisioning VM OCI Baru (`9A`)
 
 ```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-npm install
+# 1. Jalankan script provisioning idempotent sebagai root
+sudo APP_DIR=/opt/manajemen-tugas DOMAIN=tugas.example.ac.id bash project/deploy/oci/provision-vm.sh
+
+# 2. Terbitkan sertifikat TLS Let's Encrypt
+sudo certbot --nginx -d tugas.example.ac.id
+
+# 3. Siapkan environment produksi (jangan commit ke Git)
+cp project/.env.production.example /opt/manajemen-tugas/.env
+# Isi DATABASE_URL (?ssl=true), REDIS_URL, BETTER_AUTH_SECRET (>=32 karakter), APP_URL, BETTER_AUTH_URL
+
+# 4. Install dependencies & build aplikasi
+cd /opt/manajemen-tugas/project
+npm ci
+npm run db:generate
 npm run build
 ```
 
-`npm run build` wajib dijalankan. Jangan memakai `npm run dev` saat diakses lewat
-tunnel karena koneksi HMR Vite tidak melewati ngrok.
+> **Catatan keamanan:** Hanya port `22` (SSH terbatas), `80` (ACME/redirect), dan `443` (HTTPS) yang dibuka di UFW/OCI Security List. Port MySQL (`3306`) dan Redis (`6379`) wajib tetap private (`127.0.0.1`).
 
-## 4. Konfigurasi environment
+---
 
-Isi `.env` minimal seperti berikut (ganti nilai bertanda kurung):
+## 3. Prosedur Zero-Data-Loss Cutover (`Replace` Strategy, `9B–9C`)
 
-```dotenv
-APP_NAME="Manajemen Tugas Mahasiswa"
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=https://<nama-acak>.ngrok-free.app
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=db_manajemen_akademik
-DB_USERNAME=<user-db>
-DB_PASSWORD=<password-db>
-
-SESSION_DRIVER=database
-SESSION_SECURE_COOKIE=true
-SESSION_DOMAIN=null
-
-# Trust semua proxy HANYA untuk demo lokal lewat ngrok.
-TRUSTED_PROXIES=*
-
-CACHE_STORE=database
-QUEUE_CONNECTION=database
-```
-
-| Variabel | Alasan |
-|---|---|
-| `APP_URL` | Harus sama dengan URL ngrok agar redirect, link aset, dan CSRF konsisten. Salah nilai → 419 atau redirect loop. |
-| `TRUSTED_PROXIES` | ngrok mengirim `X-Forwarded-Proto: https`. Tanpa ini Laravel menganggap request HTTP sehingga cookie `Secure` tidak terkirim dan URL yang dihasilkan memakai `http://`. |
-| `SESSION_SECURE_COOKIE=true` | Cookie sesi hanya dikirim lewat HTTPS. Set `false` bila menguji langsung di `http://127.0.0.1`. |
-
-`TRUSTED_PROXIES=*` hanya untuk demo. Pada server nyata, isi dengan IP Nginx/proxy
-yang spesifik.
-
-## 5. Database dan akun awal
+Jalankan urutan berikut pada window maintenance saat beralih dari baseline Laravel ke Next.js:
 
 ```bash
-php artisan migrate
-php artisan db:seed          # prioritas, status tugas, status belajar
-php artisan app:create-admin admin
+cd /opt/manajemen-tugas/project
+
+# 1. Backup penuh MySQL + checksum SHA-256
+npm run db:backup -- pre-cutover
+
+# 2. Simpan snapshot jumlah baris 12 tabel domain
+npm run cutover:verify-parity -- --snapshot backups/pre-cutover-parity.json
+
+# 3. Audit & bersihkan anomali data legacy (dry-run lalu apply)
+npm run cutover:hygiene -- --dry-run
+npm run cutover:hygiene -- --apply
+
+# 4. Tandai baseline migration jika database sudah memiliki skema legacy
+npx prisma migrate resolve --applied 0001_baseline
+
+# 5. Terapkan migrasi 0002 (tabel auth_* + kolom Better Auth) & 0003 (drop 7 tabel infra Laravel)
+npx prisma migrate deploy
+npm run db:generate
+
+# 6. Migrasi idempotent kredensial users.password -> auth_accounts (hash $2y$12$ tetap utuh)
+npm run cutover:migrate-auth
+
+# 7. Sinkronkan data referensi (Prioritas, StatusTugas, StatusBelajar)
+npm run db:seed
+
+# 8. Verifikasi paritas 100% pada 12 tabel domain + 0 anomali + 0 tabel infra Laravel tersisa
+npm run cutover:verify-parity -- --compare backups/pre-cutover-parity.json
+npm run db:verify-diff
 ```
 
-Lalu siapkan data demo. Urutan yang disarankan:
+---
 
-1. Admin membuat akun dosen (`/admin/lecturers`) — password sementara ditampilkan sekali.
-2. Admin membuat mata kuliah dan menetapkan dosen (`/admin/courses`).
-3. Mahasiswa mendaftar sendiri lewat `/register`.
-4. Admin mendaftarkan mahasiswa ke mata kuliah (`/admin/enrollments`).
-
-## 6. Menjalankan aplikasi
+## 4. Aktivasi Layanan & Verifikasi Pasca-Cutover (`9D`)
 
 ```bash
-php artisan serve --host=127.0.0.1 --port=8000
+# Jalankan worker smoke check & sinkronisasi scheduler BullMQ
+node scripts/worker.mjs --smoke
+npm run scheduler:sync
+
+# Aktifkan layanan systemd produksi
+sudo systemctl restart nextjs-web bullmq-worker
+sudo systemctl status nextjs-web bullmq-worker
+
+# Cek health endpoint publik & lokal
+curl -fsS https://tugas.example.ac.id/api/health
 ```
 
-Buka `http://127.0.0.1:8000` untuk memastikan aplikasi berjalan sebelum tunnel.
-
-## 7. Mengekspos lewat ngrok
+Jika belum ada akun Admin awal pada database baru:
 
 ```bash
-ngrok config add-authtoken <token>
-ngrok http 8000
+npm run admin:create -- --username admin --password "<password-kuat>"
 ```
 
-Salin domain yang tampil (mis. `https://abc123.ngrok-free.app`), lalu:
+---
 
-1. Set `APP_URL` di `.env` ke URL tersebut.
-2. Jalankan `php artisan config:clear` (dan `php artisan cache:clear` bila perlu).
-3. Restart `php artisan serve` bila sebelumnya sudah berjalan.
-4. Buka URL ngrok di browser dan lewati halaman peringatan ngrok.
+## 5. Prosedur Backup & Rollback (`db:backup` / `db:restore`)
 
-## 8. Verifikasi HTTPS dan proxy
-
-Lakukan pemeriksaan berikut sebelum merekam video demo:
-
-| Pemeriksaan | Cara | Hasil yang diharapkan |
+| Operasi | Perintah | Catatan |
 |---|---|---|
-| Skema URL | Lihat address bar dan link di halaman | Semua `https://`, tidak ada mixed content |
-| Cookie sesi | DevTools → Application → Cookies | `laravel_session` bertanda `Secure` |
-| Redirect | Akses halaman terproteksi tanpa login | Dialihkan ke `https://.../login` |
-| Aset | DevTools → Network | CSS/JS termuat 200, tanpa error 404 |
-| CSRF | Login dan submit form | Tidak muncul 419 Page Expired |
+| **Backup manual/terjadwal** | `npm run db:backup -- <label>` | Menghasilkan `backups/backup-<label>-<timestamp>.sql` + `.sha256` menggunakan `--single-transaction --routines --triggers --no-tablespaces`. |
+| **Drill restore ke DB terpisah** | `npm run db:restore -- backups/<file>.sql --target-db db_rollback_drill` | Memverifikasi checksum `.sha256` sebelum restore; user DB membutuhkan hak `CREATE DATABASE` pada DB drill. |
+| **Rollback penuh ke DB utama** | `npm run db:restore -- backups/<file>.sql --confirm-overwrite` | Hentikan `nextjs-web` & `bullmq-worker` terlebih dahulu, restore dump pre-cutover, lalu aktifkan kembali rilis kode sebelumnya. |
 
-Jika muncul 419 atau redirect loop, periksa `APP_URL`, `TRUSTED_PROXIES`, dan
-`SESSION_SECURE_COOKIE` — ketiganya harus konsisten.
+---
 
-## 9. Scheduler untuk demo notifikasi
+## 6. Simulasi Lokal / Staging
 
-Notifikasi deadline dan pengingat aktivitas dibuat oleh scheduler. Untuk demo:
+Untuk pengujian lokal/staging di workstation developer:
+1. Gunakan `.env` lokal dengan `DATABASE_URL` non-TLS (`?allowPublicKeyRetrieval=true`) dan `REDIS_URL="redis://127.0.0.1:6379"`.
+2. Jalankan `npm run build && npm run start` serta `npm run worker:start` di terminal terpisah.
+3. Jalankan `npm run test:unit`, `npm run test:integration`, `npm run test:e2e`, dan `npm run test:load` sebelum promosi ke produksi OCI.
 
-```bash
-php artisan schedule:work
-```
+---
 
-Atau jalankan trigger secara manual di terminal lain:
+## 7. Integrasi Cloudflare Tunnel (`cloudflared`) — Opsional Tanpa Ekspos Port Publik
 
-```bash
-php artisan notifications:dispatch
-php artisan notifications:cleanup
-```
+Sebagai alternatif atau pelengkap reverse proxy Nginx pada VM OCI, aplikasi dapat diekspos secara aman melalui **Cloudflare Tunnel** (`deploy/cloudflare/cloudflared-config.yml` & `deploy/cloudflare/cloudflared.service`) agar memperoleh **HTTPS otomatis, CDN, WAF, dan proteksi DDoS** tanpa membuka port `80`/`443` di OCI Security List:
 
-## 10. Tiga skenario pengujian utama
+- **Mode Demo Cepat (Tanpa Custom Domain / Zones = 0):**
+  ```bash
+  cloudflared tunnel --url http://127.0.0.1:3000
+  ```
+- **Mode Produksi (Named Tunnel dengan Custom Domain di Cloudflare DNS):**
+  1. Buat tunnel via Cloudflare CLI (`npx --yes cf@latest tunnels create manajemen-tugas-oci`) dan arahkan DNS CNAME domain ke `<TUNNEL_UUID>.cfargotunnel.com`.
+  2. Salin `deploy/cloudflare/cloudflared-config.yml` ke `/etc/cloudflared/config.yml` atau simpan `CLOUDFLARE_TUNNEL_TOKEN` di `/etc/cloudflared/tunnel.env`.
+  3. Aktifkan unit `systemd`: `sudo cp deploy/cloudflare/cloudflared.service /etc/systemd/system/ && sudo systemctl enable --now cloudflared`.
 
-Rekam ketiganya (satu video atau tiga klip) dan catat hasil aktual.
+---
 
-### Skenario 1 — Autentikasi dan pembatasan role
+## 8. CI/CD Pipeline, Monitoring, Observability & Pemeliharaan Berkala
 
-| Langkah | Hasil yang diharapkan |
-|---|---|
-| Login sebagai mahasiswa | Masuk ke `/mahasiswa/dashboard` |
-| Buka `/admin/dashboard` di sesi mahasiswa | Ditolak (403/404), bukan menampilkan data admin |
-| Logout lalu login sebagai dosen | Masuk ke `/guru-dosen/dashboard` |
-| Login sebagai admin | Masuk ke `/admin/dashboard` |
-
-### Skenario 2 — Tugas personal: buat, tampilkan, arsip, riwayat
-
-| Langkah | Hasil yang diharapkan |
-|---|---|
-| Mahasiswa membuka `/mahasiswa/tasks/personal/create` | Form tampil dengan prioritas default `Sedang` |
-| Simpan tugas dengan judul dan deadline | Tugas muncul di `/mahasiswa/tasks` dan dashboard |
-| Klik arsip dan konfirmasi | Tugas hilang dari daftar aktif |
-| Buka `/mahasiswa/task-history` | Tugas arsip tetap terlihat |
-
-### Skenario 3 — Tugas akademik: distribusi, progres, koreksi, notifikasi
-
-| Langkah | Hasil yang diharapkan |
-|---|---|
-| Dosen membuat tugas di mata kuliah yang diampu | Progres awal terdistribusi ke mahasiswa terdaftar |
-| Mahasiswa membuka tugas dan mengubah status | Status tersimpan, tanggal ubah dan aktor tercatat |
-| Dosen membuka `/guru-dosen/academic-tasks/{id}/progress` | Status mahasiswa terlihat; koreksi berhasil |
-| Mahasiswa membuka `/notifications` | Notifikasi distribusi tugas tampil, badge berkurang setelah ditandai dibaca |
-| Dosen menutup tugas | Mahasiswa tidak dapat mengubah progres; dosen masih dapat koreksi |
-
-## 11. Checklist bukti untuk tugas
-
-- [ ] Repository GitHub berisi source code dan riwayat commit.
-- [ ] `.env.example` dan panduan ini disertakan (tanpa kredensial asli).
-- [ ] Screenshot/video aplikasi berjalan melalui URL ngrok.
-- [ ] Screenshot tiga skenario di atas beserta hasilnya.
-- [ ] Laporan PDF: arsitektur, alur deployment, keamanan, backup, monitoring, rollback.
-- [ ] Dokumen prompt AI, hasil analisis, dan verifikasi mandiri.
-
-## 12. Troubleshooting
-
-| Gejala | Penyebab umum | Solusi |
-|---|---|---|
-| 419 Page Expired | `APP_URL` tidak sama dengan domain ngrok | Samakan `APP_URL`, lalu `php artisan config:clear` |
-| Redirect loop | `SESSION_SECURE_COOKIE=true` tapi diakses via HTTP | Pakai URL https ngrok atau set `false` untuk lokal |
-| CSS/JS tidak termuat | Aset belum di-build atau `APP_URL` salah | `npm run build`, cek `public/build` |
-| Login berhasil lalu logout sendiri | Cookie `Secure` tidak terkirim karena proxy tidak dipercaya | Isi `TRUSTED_PROXIES`, restart server |
-| Link mati saat dinilai | Proses ngrok/server berhenti | Sertakan video sebagai bukti utama; nyalakan tunnel saat demo |
-
-## 13. Backup, monitoring, dan rollback (lokal)
-
-| Aspek | Prosedur demo |
-|---|---|
-| Backup | `mysqldump -u<user> -p db_manajemen_akademik > backup-$(date +%F).sql` |
-| Restore | `mysql -u<user> -p db_manajemen_akademik < backup-YYYY-MM-DD.sql` |
-| Monitoring | `tail -f storage/logs/laravel.log`, `php artisan about`, cek `/up` |
-| Rollback kode | `git log --oneline` lalu `git checkout <commit>` (tanpa menghapus database) |
-| Rollback migrasi | `php artisan migrate:rollback --step=1` setelah backup |
-
-Untuk produksi, prosedur ini harus diganti dengan backup terjadwal, monitoring
-eksternal, dan rollback rilis di VM (lihat `docs/10_IMPLEMENTATION_PLAN.md` Phase 9).
+- **CI/CD Otomatis (`.github/workflows/ci.yml`):** Setiap *push* ke `main` dan *pull request* otomatis menjalankan **Job 1** (`Node.js 22 LTS` → `npm ci` → `prisma validate` & `generate` → `eslint` → `tsc --noEmit` → `vitest unit` → `next build`) diikuti **Job 2** (*Integration Tests* pada container service `mysql:8.4` & `redis:8` terisolasi).
+- **Monitoring & Observability:**
+  - Endpoint `GET /api/health` melaporkan status koneksi MySQL & Redis beserta metrik real-time `observability: { uptimeSeconds, dbLatencyMs, redisLatencyMs, memoryMb: { rss, heapUsed, heapTotal } }` untuk dipantau oleh uptime monitor (UptimeRobot / Cloudflare Health Checks / Prometheus exporter).
+  - Seluruh error server dan kegagalan job BullMQ dicatat dalam format JSON terstruktur melalui `src/lib/logger.ts` (bebas kebocoran password/token) yang mudah diarahkan ke `journald`, Sentry, atau Datadog log collector.
+- **Jadwal Pemeliharaan Berkala:**
+  - **Harian (Otomatis):** Backup MySQL + checksum SHA-256 (`scripts/db-backup.sh`) dan cleanup notifikasi `> 90 hari` via BullMQ `02:00 WIB`.
+  - **Bulanan:** Audit keamanan dependensi (`npm audit`), pembaruan patch OS Ubuntu/Nginx/Node 22 LTS, evaluasi indeks slow query MySQL, serta iterasi pengembangan backlog `v2.3+` kembali ke Tahap 1 PRD.

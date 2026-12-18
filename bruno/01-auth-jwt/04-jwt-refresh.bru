@@ -1,0 +1,34 @@
+meta {
+  name: JWT-04 Refresh Token
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/jwt/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("accessToken", body.data.accessToken);
+    bru.setEnvVar("refreshToken", body.data.refreshToken);
+  }
+}
+
+tests {
+  test("Refresh token 200 OK & rotasi berhasil", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.accessToken).to.be.a("string");
+    expect(res.getBody().data.refreshToken).to.be.a("string");
+  });
+}
+

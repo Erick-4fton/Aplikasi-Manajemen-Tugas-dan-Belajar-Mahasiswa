@@ -1,0 +1,313 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  mahasiswa
+  guru_dosen
+  admin
+}
+
+enum Semester {
+  Ganjil
+  Genap
+}
+
+enum EnrollmentStatus {
+  Terdaftar
+  Ditolak
+  Dibatalkan
+  Selesai
+}
+
+enum TaskType {
+  personal
+  academic
+}
+
+model User {
+  id                            BigInt                 @id @default(autoincrement()) @map("id_user") @db.UnsignedBigInt
+  username                      String                 @unique(map: "users_username_unique") @db.VarChar(50)
+  displayUsername               String?                @map("display_username") @db.VarChar(50)
+  name                          String?                @db.VarChar(100)
+  email                         String?                @unique(map: "users_email_unique") @db.VarChar(191)
+  emailVerified                 Boolean                @default(false) @map("email_verified")
+  password                      String                 @db.VarChar(255)
+  role                          Role
+  is_active                     Boolean                @default(true)
+  created_at                    DateTime?              @db.Timestamp(0)
+  updated_at                    DateTime?              @db.Timestamp(0)
+  must_change_password          Boolean                @default(false)
+  temporary_password_expires_at DateTime?              @db.Timestamp(0)
+  mahasiswa                     Mahasiswa?
+  guruDosen                     GuruDosen?
+  tugasCreated                  Tugas[]                @relation("TugasCreator")
+  progresUpdated                ProgresTugasAkademik[] @relation("ProgressUpdatedBy")
+  notifikasi                    Notifikasi[]
+  authSessions                  AuthSession[]
+  authAccounts                  AuthAccount[]
+
+  @@map("users")
+}
+
+model AuthSession {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId    BigInt   @map("user_id") @db.UnsignedBigInt
+  token     String   @unique(map: "auth_sessions_token_unique") @db.VarChar(191)
+  expiresAt DateTime @map("expires_at") @db.DateTime(3)
+  ipAddress String?  @map("ip_address") @db.VarChar(45)
+  userAgent String?  @map("user_agent") @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_sessions_user_id_foreign")
+
+  @@index([userId], map: "auth_sessions_user_id_index")
+  @@map("auth_sessions")
+}
+
+model AuthAccount {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId                BigInt    @map("user_id") @db.UnsignedBigInt
+  accountId             String    @map("account_id") @db.VarChar(191)
+  providerId            String    @map("provider_id") @db.VarChar(64)
+  accessToken           String?   @map("access_token") @db.Text
+  refreshToken          String?   @map("refresh_token") @db.Text
+  idToken               String?   @map("id_token") @db.Text
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at") @db.DateTime(3)
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at") @db.DateTime(3)
+  scope                 String?   @db.Text
+  password              String?   @db.VarChar(255)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "auth_accounts_user_id_foreign")
+
+  @@unique([providerId, accountId], map: "auth_accounts_provider_account_unique")
+  @@index([userId], map: "auth_accounts_user_id_index")
+  @@map("auth_accounts")
+}
+
+model AuthVerification {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  identifier String   @db.VarChar(191)
+  value      String   @db.Text
+  expiresAt  DateTime @map("expires_at") @db.DateTime(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([identifier], map: "auth_verifications_identifier_index")
+  @@map("auth_verifications")
+}
+
+model Mahasiswa {
+  id_mahasiswa          BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  id_user               BigInt                 @unique(map: "mahasiswa_id_user_unique") @db.UnsignedBigInt
+  npm                   String                 @unique(map: "mahasiswa_npm_unique") @db.VarChar(20)
+  nama_lengkap          String                 @db.VarChar(100)
+  is_archived           Boolean                @default(false)
+  tanggal_arsip         DateTime?              @db.Timestamp(0)
+  created_at            DateTime?              @db.Timestamp(0)
+  updated_at            DateTime?              @db.Timestamp(0)
+  user                  User                   @relation(fields: [id_user], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "mahasiswa_id_user_foreign")
+  enrollments           Enrollment[]
+  tugasPersonal         Tugas[]                @relation("TugasStudentOwner")
+  aktivitasBelajar      AktivitasBelajar[]
+  progresTugasAkademik  ProgresTugasAkademik[]
+
+  @@map("mahasiswa")
+}
+
+model GuruDosen {
+  id_guru_dosen BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  id_user       BigInt       @unique(map: "guru_dosen_id_user_unique") @db.UnsignedBigInt
+  nip_guru      String       @unique(map: "guru_dosen_nip_guru_unique") @db.VarChar(30)
+  nama_lengkap  String       @db.VarChar(100)
+  is_archived   Boolean      @default(false)
+  tanggal_arsip DateTime?    @db.Timestamp(0)
+  created_at    DateTime?    @db.Timestamp(0)
+  updated_at    DateTime?    @db.Timestamp(0)
+  user          User         @relation(fields: [id_user], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "guru_dosen_id_user_foreign")
+  mataKuliah    MataKuliah[]
+  tugasDibuat   Tugas[]      @relation("TugasLecturerCreator")
+
+  @@map("guru_dosen")
+}
+
+model MataKuliah {
+  id_mata_kuliah   BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  kode_mata_kuliah String             @unique(map: "mata_kuliah_kode_mata_kuliah_unique") @db.VarChar(20)
+  nama_mata_kuliah String             @db.VarChar(100)
+  guru_dosen_id    BigInt             @db.UnsignedBigInt
+  is_archived      Boolean            @default(false)
+  tanggal_arsip    DateTime?          @db.Timestamp(0)
+  created_at       DateTime?          @db.Timestamp(0)
+  updated_at       DateTime?          @db.Timestamp(0)
+  row_version      Int                @default(1) @db.UnsignedInt
+  guruDosen        GuruDosen          @relation(fields: [guru_dosen_id], references: [id_guru_dosen], onDelete: Restrict, onUpdate: NoAction, map: "mata_kuliah_guru_dosen_id_foreign")
+  enrollments      Enrollment[]
+  tugas            Tugas[]
+  aktivitasBelajar AktivitasBelajar[]
+
+  @@index([guru_dosen_id, is_archived], map: "mata_kuliah_guru_dosen_id_is_archived_index")
+  @@map("mata_kuliah")
+}
+
+model Enrollment {
+  id_mahasiswa_mata_kuliah BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  id_mahasiswa             BigInt           @db.UnsignedBigInt
+  id_mata_kuliah           BigInt           @db.UnsignedBigInt
+  tahun_akademik           String           @db.VarChar(9)
+  semester                 Semester
+  tanggal_daftar           DateTime         @db.Date
+  status                   EnrollmentStatus @default(Terdaftar)
+  created_at               DateTime?        @db.Timestamp(0)
+  updated_at               DateTime?        @db.Timestamp(0)
+  mahasiswa                Mahasiswa        @relation(fields: [id_mahasiswa], references: [id_mahasiswa], onDelete: Restrict, onUpdate: NoAction, map: "mahasiswa_mata_kuliah_id_mahasiswa_foreign")
+  mataKuliah               MataKuliah       @relation(fields: [id_mata_kuliah], references: [id_mata_kuliah], onDelete: Restrict, onUpdate: NoAction, map: "mahasiswa_mata_kuliah_id_mata_kuliah_foreign")
+
+  @@unique([id_mahasiswa, id_mata_kuliah, tahun_akademik, semester], map: "mahasiswa_mata_kuliah_periode_unique")
+  @@index([id_mahasiswa, status], map: "mahasiswa_mata_kuliah_id_mahasiswa_status_index")
+  @@index([id_mata_kuliah, status], map: "mahasiswa_mata_kuliah_id_mata_kuliah_status_index")
+  @@map("mahasiswa_mata_kuliah")
+}
+
+model Prioritas {
+  id_prioritas   BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  nama_prioritas String    @unique(map: "prioritas_nama_prioritas_unique") @db.VarChar(20)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  tugas          Tugas[]
+
+  @@map("prioritas")
+}
+
+model StatusTugas {
+  id_status   BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  nama_status String                 @unique(map: "status_tugas_nama_status_unique") @db.VarChar(30)
+  created_at  DateTime?              @db.Timestamp(0)
+  updated_at  DateTime?              @db.Timestamp(0)
+  tugas       Tugas[]
+  progres     ProgresTugasAkademik[]
+
+  @@map("status_tugas")
+}
+
+model StatusBelajar {
+  id_status_belajar BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  nama_status       String             @unique(map: "status_belajar_nama_status_unique") @db.VarChar(30)
+  created_at        DateTime?          @db.Timestamp(0)
+  updated_at        DateTime?          @db.Timestamp(0)
+  aktivitasBelajar  AktivitasBelajar[]
+
+  @@map("status_belajar")
+}
+
+model Tugas {
+  id_tugas              BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  id_mata_kuliah        BigInt?                @db.UnsignedBigInt
+  id_prioritas          BigInt                 @db.UnsignedBigInt
+  id_status             BigInt?                @db.UnsignedBigInt
+  id_user               BigInt                 @db.UnsignedBigInt
+  id_pembuat_guru_dosen BigInt?                @db.UnsignedBigInt
+  id_mahasiswa_pemilik  BigInt?                @db.UnsignedBigInt
+  task_type             TaskType
+  judul_tugas           String                 @db.VarChar(150)
+  deskripsi             String?                @db.Text
+  deadline              DateTime               @db.DateTime(0)
+  is_closed             Boolean                @default(false)
+  is_archived           Boolean                @default(false)
+  tanggal_arsip         DateTime?              @db.Timestamp(0)
+  created_at            DateTime?              @db.Timestamp(0)
+  updated_at            DateTime?              @db.Timestamp(0)
+  row_version           Int                    @default(1) @db.UnsignedInt
+  mataKuliah            MataKuliah?            @relation(fields: [id_mata_kuliah], references: [id_mata_kuliah], onDelete: Restrict, onUpdate: NoAction, map: "tugas_id_mata_kuliah_foreign")
+  prioritas             Prioritas              @relation(fields: [id_prioritas], references: [id_prioritas], onDelete: Restrict, onUpdate: NoAction, map: "tugas_id_prioritas_foreign")
+  statusTugas           StatusTugas?           @relation(fields: [id_status], references: [id_status], onDelete: Restrict, onUpdate: NoAction, map: "tugas_id_status_foreign")
+  creator               User                   @relation("TugasCreator", fields: [id_user], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "tugas_id_user_foreign")
+  guruDosenPembuat      GuruDosen?             @relation("TugasLecturerCreator", fields: [id_pembuat_guru_dosen], references: [id_guru_dosen], onDelete: Restrict, onUpdate: NoAction, map: "tugas_id_pembuat_guru_dosen_foreign")
+  mahasiswaPemilik      Mahasiswa?             @relation("TugasStudentOwner", fields: [id_mahasiswa_pemilik], references: [id_mahasiswa], onDelete: Restrict, onUpdate: NoAction, map: "tugas_id_mahasiswa_pemilik_foreign")
+  progres               ProgresTugasAkademik[]
+
+  @@index([id_mahasiswa_pemilik, task_type, is_archived], map: "tugas_pemilik_archived_index")
+  @@index([id_pembuat_guru_dosen, task_type, is_closed, is_archived], map: "tugas_pembuat_index")
+  @@index([id_mata_kuliah, task_type, is_closed, is_archived], map: "tugas_mata_kuliah_index")
+  @@index([id_prioritas], map: "tugas_id_prioritas_foreign")
+  @@index([id_status], map: "tugas_id_status_foreign")
+  @@index([id_user], map: "tugas_id_user_foreign")
+  @@map("tugas")
+}
+
+model AktivitasBelajar {
+  id_aktivitas      BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  id_mata_kuliah    BigInt?       @db.UnsignedBigInt
+  id_status_belajar BigInt        @db.UnsignedBigInt
+  id_mahasiswa      BigInt        @db.UnsignedBigInt
+  judul_aktivitas   String        @db.VarChar(150)
+  materi_belajar    String?       @db.Text
+  waktu_mulai       DateTime      @db.DateTime(0)
+  durasi_menit      Int           @db.UnsignedSmallInt
+  tanggal_dibuat    DateTime      @db.Date
+  is_archived       Boolean       @default(false)
+  tanggal_arsip     DateTime?     @db.Timestamp(0)
+  created_at        DateTime?     @db.Timestamp(0)
+  updated_at        DateTime?     @db.Timestamp(0)
+  row_version       Int           @default(1) @db.UnsignedInt
+  mataKuliah        MataKuliah?   @relation(fields: [id_mata_kuliah], references: [id_mata_kuliah], onDelete: Restrict, onUpdate: NoAction, map: "aktivitas_belajar_id_mata_kuliah_foreign")
+  statusBelajar     StatusBelajar @relation(fields: [id_status_belajar], references: [id_status_belajar], onDelete: Restrict, onUpdate: NoAction, map: "aktivitas_belajar_id_status_belajar_foreign")
+  mahasiswa         Mahasiswa     @relation(fields: [id_mahasiswa], references: [id_mahasiswa], onDelete: Restrict, onUpdate: NoAction, map: "aktivitas_belajar_id_mahasiswa_foreign")
+
+  @@index([id_mahasiswa, is_archived, waktu_mulai], map: "aktivitas_belajar_owner_index")
+  @@index([id_mata_kuliah], map: "aktivitas_belajar_id_mata_kuliah_foreign")
+  @@index([id_status_belajar], map: "aktivitas_belajar_id_status_belajar_foreign")
+  @@map("aktivitas_belajar")
+}
+
+model ProgresTugasAkademik {
+  id_progress         BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  id_tugas            BigInt      @db.UnsignedBigInt
+  id_mahasiswa        BigInt      @db.UnsignedBigInt
+  id_status           BigInt      @db.UnsignedBigInt
+  id_user_diubah_oleh BigInt      @db.UnsignedBigInt
+  tanggal_ubah        DateTime    @db.DateTime(0)
+  row_version         Int         @default(1) @db.UnsignedInt
+  created_at          DateTime?   @db.Timestamp(0)
+  updated_at          DateTime?   @db.Timestamp(0)
+  tugas               Tugas       @relation(fields: [id_tugas], references: [id_tugas], onDelete: Restrict, onUpdate: NoAction, map: "tugas_akademik_progress_id_tugas_foreign")
+  mahasiswa           Mahasiswa   @relation(fields: [id_mahasiswa], references: [id_mahasiswa], onDelete: Restrict, onUpdate: NoAction, map: "tugas_akademik_progress_id_mahasiswa_foreign")
+  statusTugas         StatusTugas @relation(fields: [id_status], references: [id_status], onDelete: Restrict, onUpdate: NoAction, map: "tugas_akademik_progress_id_status_foreign")
+  diubahOleh          User        @relation("ProgressUpdatedBy", fields: [id_user_diubah_oleh], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "tugas_akademik_progress_id_user_diubah_oleh_foreign")
+
+  @@unique([id_tugas, id_mahasiswa], map: "tugas_akademik_progress_unique")
+  @@index([id_mahasiswa, id_status], map: "tugas_akademik_progress_id_mahasiswa_id_status_index")
+  @@index([id_tugas, id_status], map: "tugas_akademik_progress_id_tugas_id_status_index")
+  @@index([id_status], map: "tugas_akademik_progress_id_status_foreign")
+  @@index([id_user_diubah_oleh], map: "tugas_akademik_progress_id_user_diubah_oleh_foreign")
+  @@map("tugas_akademik_progress")
+}
+
+model Notifikasi {
+  id_notifikasi  BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  id_user        BigInt    @db.UnsignedBigInt
+  tipe           String    @db.VarChar(50)
+  judul          String    @db.VarChar(150)
+  pesan          String    @db.Text
+  resource_type  String?   @db.VarChar(50)
+  resource_id    BigInt?   @db.UnsignedBigInt
+  is_read        Boolean   @default(false)
+  read_at        DateTime? @db.Timestamp(0)
+  dedup_key      String    @db.VarChar(191)
+  tanggal_dibuat DateTime  @db.DateTime(0)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  user           User      @relation(fields: [id_user], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "notifikasi_id_user_foreign")
+
+  @@unique([id_user, dedup_key], map: "notifikasi_dedup_unique")
+  @@index([id_user, is_read, tanggal_dibuat], map: "notifikasi_inbox_index")
+  @@index([tanggal_dibuat], map: "notifikasi_retention_index")
+  @@map("notifikasi")
+}
+

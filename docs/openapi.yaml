@@ -1,0 +1,815 @@
+openapi: 3.1.0
+info:
+  title: Aplikasi Manajemen Tugas dan Belajar Mahasiswa API
+  version: 2.2.0
+  summary: Kontrak REST API Next.js Modular Monolith (Session Cookie + JWT Bearer)
+  description: >
+    Spesifikasi OpenAPI 3.1.0 resmi untuk Aplikasi Manajemen Tugas dan Belajar Mahasiswa
+    (SDLC Tahap 3). Mencakup seluruh endpoint autentikasi (Better Auth Cookie & JWT Bearer),
+    akun & sinkronisasi tema, notifikasi terdeduplikasi, integrasi kalender hari libur nasional
+    (Nager.Date + Redis cache 24 jam), Sistem Pakar Belajar (R1-R6), serta modul Mahasiswa,
+    Guru/Dosen, dan Administrator.
+servers:
+  - url: http://127.0.0.1:3000
+    description: Local Development / Verification Server
+  - url: https://manajemen-tugas.example.ac.id
+    description: Production Single-VM OCI Server (Nginx HTTPS)
+tags:
+  - name: Health & Auth
+    description: Health check, registrasi mahasiswa, sesi Better Auth, dan JWT Bearer
+  - name: Account & Notifications
+    description: Profil akun, rotasi password, sinkronisasi tema, dan inbox notifikasi
+  - name: Integrations & Expert System
+    description: Kalender Hari Libur Nasional Indonesia (Nager.Date) dan Sistem Pakar Belajar R1-R6
+  - name: Mahasiswa
+    description: Dashboard Unified Split Focus, tugas pribadi, progres akademik, dan aktivitas belajar
+  - name: Guru / Dosen
+    description: Mata kuliah diampu, distribusi tugas akademik idempotent, dan koreksi progres
+  - name: Administrator
+    description: Manajemen akun, temporary password 72j, arsip/restore, master MK, KRS, dan monitoring read-only
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: Stateful HTTP-only session cookie yang disimpan di tabel MySQL auth_sessions
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Signed HS256 JWT accessToken (TTL 15 menit) dengan pencabutan jti berbasis Redis
+  parameters:
+    IdParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[1-9][0-9]*$'
+      description: Identifier BIGINT UNSIGNED yang diserialisasikan sebagai string
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    LimitParam:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 10
+  schemas:
+    PaginationMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 10 }
+        total: { type: integer, example: 24 }
+        totalPages: { type: integer, example: 3 }
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - UNAUTHENTICATED
+                - PASSWORD_ROTATION_REQUIRED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - RATE_LIMITED
+                - UPSTREAM_ERROR
+                - UPSTREAM_TIMEOUT
+                - INTERNAL_ERROR
+            message:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: array
+                items: { type: string }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 50, example: mhs1 }
+        password: { type: string, minLength: 8, maxLength: 128, example: Password123! }
+    RegisterStudentRequest:
+      type: object
+      required: [npm, nama_lengkap, username, password, password_confirmation]
+      properties:
+        npm: { type: string, maxLength: 20, example: '230101042' }
+        nama_lengkap: { type: string, maxLength: 100, example: Rizky Pratama }
+        username: { type: string, minLength: 3, maxLength: 50, example: rizky.pratama }
+        password: { type: string, minLength: 8, example: Password123! }
+        password_confirmation: { type: string, minLength: 8, example: Password123! }
+    JwtPairResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          required: [tokenType, accessToken, refreshToken, expiresIn, refreshExpiresIn, user]
+          properties:
+            tokenType: { type: string, enum: [Bearer] }
+            accessToken: { type: string }
+            refreshToken: { type: string }
+            expiresIn: { type: integer, example: 900 }
+            refreshExpiresIn: { type: integer, example: 604800 }
+            user:
+              type: object
+              properties:
+                id: { type: string, example: '1' }
+                username: { type: string, example: mhs1 }
+                role: { type: string, enum: [mahasiswa, guru_dosen, admin] }
+                namaLengkap: { type: string }
+                mustChangePassword: { type: boolean }
+    PersonalTaskInput:
+      type: object
+      required: [judul_tugas, deadline, id_prioritas]
+      properties:
+        judul_tugas: { type: string, maxLength: 150 }
+        deskripsi: { type: [string, 'null'] }
+        deadline: { type: string, format: date-time }
+        id_mata_kuliah: { type: [string, 'null'] }
+        id_prioritas: { type: string }
+        id_status: { type: string }
+        row_version: { type: integer, minimum: 1 }
+    AcademicTaskInput:
+      type: object
+      required: [id_mata_kuliah, judul_tugas, deadline]
+      properties:
+        id_mata_kuliah: { type: string }
+        judul_tugas: { type: string, maxLength: 150 }
+        deskripsi: { type: [string, 'null'] }
+        deadline: { type: string, format: date-time }
+        id_prioritas: { type: string }
+        row_version: { type: integer, minimum: 1 }
+    ProgressMutationInput:
+      type: object
+      required: [id_status, row_version]
+      properties:
+        id_status: { type: string }
+        row_version: { type: integer, minimum: 1 }
+    StudyActivityInput:
+      type: object
+      required: [judul_aktivitas, waktu_mulai, durasi_menit, id_status_belajar]
+      properties:
+        judul_aktivitas: { type: string, maxLength: 150 }
+        materi_belajar: { type: [string, 'null'] }
+        id_mata_kuliah: { type: [string, 'null'] }
+        waktu_mulai: { type: string, format: date-time }
+        durasi_menit: { type: integer, minimum: 1 }
+        id_status_belajar: { type: string }
+        row_version: { type: integer, minimum: 1 }
+  responses:
+    Unauthenticated:
+      description: Sesi atau token tidak valid / telah berakhir
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Forbidden:
+      description: Pelanggaran hak akses role atau state resource terkunci
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    NotFound:
+      description: Resource tidak ditemukan atau milik pengguna lain (REC-12 non-disclosure)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    ValidationError:
+      description: Payload atau query parameter gagal validasi Zod
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    Conflict:
+      description: Konflik optimistic locking (row_version stale) atau duplikasi unik
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+paths:
+  /api/health:
+    get:
+      tags: [Health & Auth]
+      summary: Health check aplikasi, MySQL 8.4, dan Redis 8
+      security: []
+      responses:
+        '200':
+          description: Seluruh komponen terhubung
+  /api/auth/register:
+    post:
+      tags: [Health & Auth]
+      summary: Registrasi mandiri akun Mahasiswa secara transaksional
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterStudentRequest' }
+      responses:
+        '201': { description: Akun mahasiswa berhasil dibuat }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/auth/login:
+    post:
+      tags: [Health & Auth]
+      summary: Login stateful session cookie (Better Auth + Rate Limit 5/menit)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: Login berhasil & Set-Cookie HttpOnly diterbitkan }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/auth/logout:
+    post:
+      tags: [Health & Auth]
+      summary: Hapus sesi server Better Auth dan bersihkan cookie
+      responses:
+        '200': { description: Sesi berhasil diakhiri }
+  /api/auth/me:
+    get:
+      tags: [Health & Auth]
+      summary: Ambil profil sesi pengguna saat ini (Cookie atau Bearer JWT)
+      responses:
+        '200': { description: Data akun aktif }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/jwt/login:
+    post:
+      tags: [Health & Auth]
+      summary: Terbitkan pasangan JWT Bearer accessToken (15m) & refreshToken (7d)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Pasangan token JWT berhasil diterbitkan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JwtPairResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/jwt/refresh:
+    post:
+      tags: [Health & Auth]
+      summary: Rotasi pasangan JWT baru dari refreshToken aktif
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refreshToken]
+              properties:
+                refreshToken: { type: string }
+      responses:
+        '200':
+          description: Token baru diterbitkan & token lama dicabut
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JwtPairResponse' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/auth/jwt/logout:
+    post:
+      tags: [Health & Auth]
+      summary: Cabut jti accessToken dan refreshToken di Redis
+      responses:
+        '200': { description: Token berhasil dicabut }
+
+  /api/account:
+    get:
+      tags: [Account & Notifications]
+      summary: Ambil detail profil akun sendiri
+      responses:
+        '200': { description: Profil akun }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /api/account/password:
+    put:
+      tags: [Account & Notifications]
+      summary: Ubah password akun & selesaikan rotasi wajib temporary password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password: { type: string }
+                password: { type: string, minLength: 8 }
+                password_confirmation: { type: string, minLength: 8 }
+      responses:
+        '200': { description: Password berhasil diperbarui }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/account/appearance:
+    get:
+      tags: [Account & Notifications]
+      summary: Ambil preferensi tema aktif dari cookie
+      responses:
+        '200': { description: Preferensi tema light atau dark }
+    patch:
+      tags: [Account & Notifications]
+      summary: Simpan preferensi tema antarmuka (light | dark)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [theme]
+              properties:
+                theme: { type: string, enum: [light, dark] }
+      responses:
+        '200': { description: Cookie tema diperbarui }
+
+  /api/notifications:
+    get:
+      tags: [Account & Notifications]
+      summary: Daftar notifikasi in-app milik pengguna login + unreadCount
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Daftar notifikasi terdeduplikasi }
+  /api/notifications/{id}/read:
+    patch:
+      tags: [Account & Notifications]
+      summary: Tandai satu notifikasi milik sendiri sebagai telah dibaca
+      parameters:
+        - $ref: '#/components/parameters/IdParam'
+      responses:
+        '200': { description: Status baca diperbarui }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/notifications/read-all:
+    patch:
+      tags: [Account & Notifications]
+      summary: Tandai seluruh notifikasi milik sendiri sebagai telah dibaca
+      responses:
+        '200': { description: Seluruh notifikasi ditandai dibaca }
+
+  /api/integrations/holidays:
+    get:
+      tags: [Integrations & Expert System]
+      summary: Ambil daftar hari libur nasional Indonesia dari Nager.Date (Redis cache 24 jam)
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 2000, maximum: 2100, example: 2026 }
+        - name: refresh
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200': { description: Daftar hari libur nasional ID }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502': { description: Upstream Nager.Date error }
+        '504': { description: Upstream Nager.Date timeout (> 5 detik) }
+
+  /api/mahasiswa/study-recommendations:
+    get:
+      tags: [Integrations & Expert System, Mahasiswa]
+      summary: Evaluasi prioritas tugas & saran jadwal belajar dengan Sistem Pakar R1-R6
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 2000, maximum: 2100, example: 2026 }
+        - name: days
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 60, default: 14 }
+      responses:
+        '200': { description: Rekomendasi belajar terurut beserta skor urgensi & status sinkronisasi libur }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/mahasiswa/dashboard:
+    get:
+      tags: [Mahasiswa]
+      summary: Ringkasan 4 KPI, unifiedTasks (Akademik + Pribadi), dan upcomingStudySessions
+      responses:
+        '200': { description: Data dashboard mahasiswa }
+  /api/mahasiswa/courses:
+    get:
+      tags: [Mahasiswa]
+      summary: Daftar mata kuliah dengan enrollment Terdaftar
+      responses:
+        '200': { description: Daftar mata kuliah mahasiswa }
+  /api/mahasiswa/courses/{id}:
+    get:
+      tags: [Mahasiswa]
+      summary: Detail mata kuliah terdaftar & daftar tugas akademik terkait
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail mata kuliah }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/mahasiswa/tasks:
+    get:
+      tags: [Mahasiswa]
+      summary: Daftar tugas personal dan tugas akademik aktif milik mahasiswa
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+      responses:
+        '200': { description: Daftar tugas mahasiswa }
+  /api/mahasiswa/tasks/personal:
+    post:
+      tags: [Mahasiswa]
+      summary: Buat tugas personal baru milik mahasiswa
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonalTaskInput' }
+      responses:
+        '201': { description: Tugas personal dibuat }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/mahasiswa/tasks/personal/{id}:
+    get:
+      tags: [Mahasiswa]
+      summary: Detail tugas personal milik sendiri (404 bila milik mahasiswa lain)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail tugas personal }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Mahasiswa]
+      summary: Perbarui tugas personal milik sendiri dengan validasi row_version
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PersonalTaskInput' }
+      responses:
+        '200': { description: Tugas personal diperbarui }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/mahasiswa/tasks/personal/{id}/archive:
+    patch:
+      tags: [Mahasiswa]
+      summary: Soft-archive tugas personal milik sendiri
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Tugas diarsipkan }
+  /api/mahasiswa/task-history:
+    get:
+      tags: [Mahasiswa]
+      summary: Riwayat tugas personal selesai atau diarsipkan
+      responses:
+        '200': { description: Daftar riwayat tugas }
+  /api/mahasiswa/academic-tasks/{id}:
+    get:
+      tags: [Mahasiswa]
+      summary: Lihat definisi tugas akademik (read-only) beserta progres milik sendiri
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail tugas akademik & progres }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/mahasiswa/academic-tasks/{id}/progress:
+    patch:
+      tags: [Mahasiswa]
+      summary: Update status progres akademik milik sendiri (ditolak jika tugas ditutup/diarsipkan)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProgressMutationInput' }
+      responses:
+        '200': { description: Progres diperbarui }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/mahasiswa/study-activities:
+    get:
+      tags: [Mahasiswa]
+      summary: Daftar aktivitas belajar aktif milik mahasiswa
+      responses:
+        '200': { description: Daftar aktivitas belajar }
+    post:
+      tags: [Mahasiswa]
+      summary: Buat aktivitas belajar pribadi baru (durasi_menit > 0)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudyActivityInput' }
+      responses:
+        '201': { description: Aktivitas belajar dibuat }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/mahasiswa/study-activities/{id}:
+    get:
+      tags: [Mahasiswa]
+      summary: Detail aktivitas belajar pribadi
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail aktivitas belajar }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Mahasiswa]
+      summary: Update aktivitas belajar pribadi + row_version
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudyActivityInput' }
+      responses:
+        '200': { description: Aktivitas diperbarui }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/mahasiswa/study-activities/{id}/archive:
+    patch:
+      tags: [Mahasiswa]
+      summary: Soft-archive aktivitas belajar pribadi
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Aktivitas diarsipkan }
+  /api/mahasiswa/study-history:
+    get:
+      tags: [Mahasiswa]
+      summary: Riwayat aktivitas belajar selesai atau diarsipkan
+      responses:
+        '200': { description: Riwayat aktivitas belajar }
+
+  /api/guru-dosen/dashboard:
+    get:
+      tags: [Guru / Dosen]
+      summary: Ringkasan mata kuliah diampu, tugas terbuka, dan progres belum selesai
+      responses:
+        '200': { description: Data dashboard dosen }
+  /api/guru-dosen/courses:
+    get:
+      tags: [Guru / Dosen]
+      summary: Daftar mata kuliah yang diampu dosen login
+      responses:
+        '200': { description: Daftar mata kuliah diampu }
+  /api/guru-dosen/courses/{id}:
+    get:
+      tags: [Guru / Dosen]
+      summary: Detail mata kuliah yang diampu
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail mata kuliah }
+    put:
+      tags: [Guru / Dosen]
+      summary: Ubah nama_mata_kuliah pada mata kuliah yang diampu + row_version
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Nama mata kuliah diperbarui }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/guru-dosen/courses/{id}/progress:
+    get:
+      tags: [Guru / Dosen]
+      summary: Rekap penyelesaian progres seluruh tugas pada mata kuliah diampu
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Rekap progres mata kuliah }
+  /api/guru-dosen/academic-tasks:
+    get:
+      tags: [Guru / Dosen]
+      summary: Daftar tugas akademik pada mata kuliah yang diampu
+      responses:
+        '200': { description: Daftar tugas akademik }
+    post:
+      tags: [Guru / Dosen]
+      summary: Buat tugas akademik baru + distribusi progres idempotent + notifikasi penerima
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcademicTaskInput' }
+      responses:
+        '201': { description: Tugas dibuat dan progres didistribusikan }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/guru-dosen/academic-tasks/{id}:
+    get:
+      tags: [Guru / Dosen]
+      summary: Detail definisi tugas akademik
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail tugas akademik }
+    put:
+      tags: [Guru / Dosen]
+      summary: Update definisi tugas akademik + row_version
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcademicTaskInput' }
+      responses:
+        '200': { description: Definisi tugas diperbarui }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/guru-dosen/academic-tasks/{id}/close:
+    patch:
+      tags: [Guru / Dosen]
+      summary: Tutup tugas akademik secara idempotent dan hentikan distribusi baru
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Tugas akademik ditutup }
+  /api/guru-dosen/academic-tasks/{id}/progress:
+    get:
+      tags: [Guru / Dosen]
+      summary: Daftar progres seluruh mahasiswa terdaftar pada satu tugas akademik
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Daftar progres per mahasiswa }
+  /api/guru-dosen/progress/{id}:
+    patch:
+      tags: [Guru / Dosen]
+      summary: Koreksi progres mahasiswa oleh dosen pengampu (mencatat id_user_diubah_oleh)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProgressMutationInput' }
+      responses:
+        '200': { description: Progres dikoreksi & aktor dicatat }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/admin/dashboard:
+    get:
+      tags: [Administrator]
+      summary: Ringkasan jumlah akun aktif, mata kuliah, enrollment, dan tugas terbuka
+      responses:
+        '200': { description: Data dashboard admin }
+  /api/admin/students:
+    get:
+      tags: [Administrator]
+      summary: Daftar & pencarian akun mahasiswa
+      responses:
+        '200': { description: Daftar akun mahasiswa }
+  /api/admin/students/{id}:
+    get:
+      tags: [Administrator]
+      summary: Detail akun mahasiswa
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail mahasiswa }
+    put:
+      tags: [Administrator]
+      summary: Update nama_lengkap mahasiswa (field identitas lain immutable)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Nama lengkap diperbarui }
+  /api/admin/students/{id}/status:
+    patch:
+      tags: [Administrator]
+      summary: Aktifkan atau nonaktifkan status login akun mahasiswa
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Status akun diperbarui }
+  /api/admin/students/{id}/archive:
+    patch:
+      tags: [Administrator]
+      summary: Soft-archive profil mahasiswa sekaligus menonaktifkan akun login
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Akun mahasiswa diarsipkan }
+  /api/admin/students/{id}/restore:
+    patch:
+      tags: [Administrator]
+      summary: Pulihkan akun mahasiswa tanpa backfill progres tugas yang terlewat
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Akun mahasiswa dipulihkan }
+  /api/admin/students/{id}/temporary-password:
+    post:
+      tags: [Administrator]
+      summary: Terbitkan temporary password mahasiswa (TTL 72 jam, tampil 1x)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Temporary password diterbitkan sekali tampil }
+
+  /api/admin/lecturers:
+    get:
+      tags: [Administrator]
+      summary: Daftar & filter akun guru/dosen
+      responses:
+        '200': { description: Daftar dosen }
+    post:
+      tags: [Administrator]
+      summary: Buat akun guru/dosen baru beserta temporary password 72 jam
+      responses:
+        '201': { description: Akun dosen dibuat }
+  /api/admin/lecturers/{id}:
+    get:
+      tags: [Administrator]
+      summary: Detail akun guru/dosen
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail dosen }
+    put:
+      tags: [Administrator]
+      summary: Update nama_lengkap guru/dosen
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Nama dosen diperbarui }
+  /api/admin/lecturers/{id}/archive:
+    patch:
+      tags: [Administrator]
+      summary: Arsipkan akun dosen (ditolak 422 bila masih mengampu mata kuliah non-arsip)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Akun dosen diarsipkan }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /api/admin/lecturers/{id}/restore:
+    patch:
+      tags: [Administrator]
+      summary: Pulihkan akun dosen yang diarsipkan
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Akun dosen dipulihkan }
+  /api/admin/lecturers/{id}/temporary-password:
+    post:
+      tags: [Administrator]
+      summary: Terbitkan temporary password guru/dosen (TTL 72 jam, tampil 1x)
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Temporary password dosen diterbitkan }
+
+  /api/admin/courses:
+    get:
+      tags: [Administrator]
+      summary: Daftar master mata kuliah
+      responses:
+        '200': { description: Daftar mata kuliah }
+    post:
+      tags: [Administrator]
+      summary: Buat mata kuliah baru & tetapkan dosen pengampu aktif
+      responses:
+        '201': { description: Mata kuliah dibuat }
+  /api/admin/courses/{id}:
+    get:
+      tags: [Administrator]
+      summary: Detail satu mata kuliah beserta row_version
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail mata kuliah }
+    put:
+      tags: [Administrator]
+      summary: Update kode, nama, atau dosen pengampu mata kuliah + row_version
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Mata kuliah diperbarui }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /api/admin/courses/{id}/archive:
+    patch:
+      tags: [Administrator]
+      summary: Soft-archive mata kuliah
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Mata kuliah diarsipkan }
+
+  /api/admin/enrollments:
+    get:
+      tags: [Administrator]
+      summary: Daftar enrollment mahasiswa-mata kuliah lintas periode
+      responses:
+        '200': { description: Daftar enrollment }
+    post:
+      tags: [Administrator]
+      summary: Buat atau reaktivasi enrollment Terdaftar + distribusi otomatis tugas terbuka
+      responses:
+        '201': { description: Enrollment dibuat/direaktivasi & progres terbuka didistribusikan }
+  /api/admin/enrollments/{id}:
+    put:
+      tags: [Administrator]
+      summary: Ubah status enrollment (Terdaftar -> Dibatalkan / Selesai) tanpa menghapus progres
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Status enrollment diperbarui }
+
+  /api/admin/academic-monitoring:
+    get:
+      tags: [Administrator]
+      summary: Daftar monitoring tugas akademik secara strict read-only (tanpa tugas personal)
+      responses:
+        '200': { description: Daftar tugas akademik untuk audit read-only }
+  /api/admin/academic-monitoring/tasks/{id}:
+    get:
+      tags: [Administrator]
+      summary: Detail tugas akademik & rekap progres kelas secara strict read-only
+      parameters: [{ $ref: '#/components/parameters/IdParam' }]
+      responses:
+        '200': { description: Detail tugas & progres read-only }

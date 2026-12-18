@@ -1,0 +1,22 @@
+meta {
+  name: ACC-03 Get Preferensi Tema
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/account/appearance
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

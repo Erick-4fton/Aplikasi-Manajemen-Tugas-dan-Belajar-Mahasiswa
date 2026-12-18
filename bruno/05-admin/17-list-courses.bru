@@ -1,0 +1,35 @@
+meta {
+  name: ADM-17 List Mata Kuliah
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/admin/courses?page=1&limit=15
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 15
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && Array.isArray(body.data) && body.data.length > 0) {
+    bru.setEnvVar("idMataKuliah", body.data[0].id_mata_kuliah);
+    bru.setEnvVar("rowVersion", body.data[0].row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

@@ -1,0 +1,28 @@
+meta {
+  name: ADM-06 Ubah Status Aktif Mahasiswa
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/students/{{idStudent}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "is_active": true
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

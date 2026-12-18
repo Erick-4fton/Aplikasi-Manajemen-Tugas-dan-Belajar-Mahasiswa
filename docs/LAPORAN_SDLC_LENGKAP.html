@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>Laporan Lengkap Pengembangan Aplikasi (SDLC Tahap 1–7) — Aplikasi Manajemen Tugas dan Belajar Mahasiswa</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: #0f172a;
+      line-height: 1.48;
+      font-size: 10.5px;
+      margin: 0;
+      background: #ffffff;
+    }
+    .cover-header {
+      border-bottom: 3px solid #0b5ed7;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .doc-tag {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-size: 19px;
+      margin: 0 0 4px;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .subtitle {
+      color: #475569;
+      font-size: 11px;
+      margin: 0;
+    }
+    h2 {
+      font-size: 13px;
+      margin: 16px 0 8px;
+      padding: 5px 10px;
+      background: #f1f5f9;
+      border-left: 4px solid #0b5ed7;
+      color: #0f172a;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3 {
+      font-size: 11px;
+      margin: 10px 0 5px;
+      color: #1e3a8a;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p { margin: 4px 0 6px; text-align: justify; }
+    ul, ol { margin: 4px 0 8px; padding-left: 18px; }
+    li { margin: 2.5px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 7px 0 11px;
+      font-size: 9.8px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      color: #1e293b;
+      font-weight: 700;
+    }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 9.3px;
+    }
+    .badge-ok {
+      display: inline-block;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .badge-info {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 9px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .callout {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #0b5ed7;
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin: 8px 0 10px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .diagram-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 10px;
+      margin: 8px 0 12px;
+      background: #ffffff;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      text-align: center;
+    }
+    .diagram-caption {
+      font-size: 9px;
+      color: #64748b;
+      margin-top: 5px;
+      font-style: italic;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 6px 0 10px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card {
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 8px 10px;
+      background: #ffffff;
+    }
+    .card-title {
+      font-weight: 700;
+      color: #1e3a8a;
+      font-size: 10.2px;
+      margin-bottom: 4px;
+    }
+    .page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+    .footer-note {
+      margin-top: 14px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 9px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cover-header">
+    <div class="doc-tag">DOC-19 · Laporan Konsolidasi SDLC Modern (Tahap 1–7) · v2.2.0</div>
+    <h1>LAPORAN LENGKAP PENGEMBANGAN APLIKASI<br/>MANAJEMEN TUGAS DAN BELAJAR MAHASISWA</h1>
+    <p class="subtitle">Next.js 15.5.29 Full-Stack Modular Monolith · React 19.3.1 · TypeScript 5.9.3 · Bootstrap 5.3.9 · Prisma 7.10.1 · MySQL 8.4 LTS · Redis 8 · BullMQ 6.7.10 · Better Auth 1.7.29</p>
+  </div>
+
+  <table>
+    <tr>
+      <th style="width: 22%;">Nama Aplikasi</th>
+      <td style="width: 28%;">Aplikasi Manajemen Tugas dan Belajar Mahasiswa</td>
+      <th style="width: 22%;">Versi Baseline</th>
+      <td style="width: 28%;"><code>v2.2.0</code> (Synchronized SDLC)</td>
+    </tr>
+    <tr>
+      <th>Tanggal Penyusunan</th>
+      <td>14 Desember 2026</td>
+      <th>Status Kelayakan</th>
+      <td><span class="badge-ok">SELESAI &amp; LAYAK RILIS (APPROVED)</span></td>
+    </tr>
+    <tr>
+      <th>Platform &amp; Runtime</th>
+      <td>Web Responsif (Desktop &amp; Mobile) · Node.js <code>22 LTS</code></td>
+      <th>Target Infrastruktur</th>
+      <td>Single VM OCI + Nginx (HTTPS) / Cloudflare Tunnel</td>
+    </tr>
+  </table>
+
+  <h2>Ringkasan Eksekutif</h2>
+  <p>
+    Dokumen ini merangkum keseluruhan siklus hidup pengembangan (<strong>7 Tahap SDLC Modern</strong>) untuk <strong>Aplikasi Manajemen Tugas dan Belajar Mahasiswa</strong>. Aplikasi ini menyatukan pengelolaan tugas personal mahasiswa, distribusi dan pemantauan progres tugas akademik dari guru/dosen secara independen per mahasiswa, perencanaan belajar mandiri berbantuan <strong>Sistem Pakar (<code>R1–R6</code>)</strong> serta integrasi kalender hari libur nasional (<code>Nager.Date</code>), hingga administrasi perkuliahan oleh Administrator dalam satu aplikasi web modern bertema <em>Light/Dark</em> tersinkronisasi.
+  </p>
+
+  <div class="diagram-box">
+    <svg viewBox="0 0 760 88" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="max-height: 84px;">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+        </marker>
+      </defs>
+      <!-- 7 Stage Boxes -->
+      <rect x="4" y="10" width="96" height="54" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+      <text x="52" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#1e3a8a">TAHAP 1</text>
+      <text x="52" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Perencanaan</text>
+      <text x="52" y="52" text-anchor="middle" font-size="7.5" fill="#475569">PRD &amp; SRS</text>
+
+      <line x1="100" y1="37" x2="112" y2="37" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+      <rect x="114" y="10" width="96" height="54" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+      <text x="162" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#1e3a8a">TAHAP 2</text>
+      <text x="162" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Desain UI/UX</text>
+      <text x="162" y="52" text-anchor="middle" font-size="7.5" fill="#475569">Figma &amp; 41 Layar</text>
+
+      <line x1="210" y1="37" x2="222" y2="37" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+      <rect x="224" y="10" width="96" height="54" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+      <text x="272" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#1e3a8a">TAHAP 3</text>
+      <text x="272" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Sistem &amp; Proses</text>
+      <text x="272" y="52" text-anchor="middle" font-size="7.5" fill="#475569">UML &amp; OpenAPI</text>
+
+      <line x1="320" y1="37" x2="332" y2="37" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+      <rect x="334" y="10" width="96" height="54" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+      <text x="382" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#1e3a8a">TAHAP 4</text>
+      <text x="382" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Database</text>
+      <text x="382" y="52" text-anchor="middle" font-size="7.5" fill="#475569">ERD 15 Tabel, 3NF</text>
+
+      <line x1="430" y1="37" x2="442" y2="37" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+      <rect x="444" y="10" width="96" height="54" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+      <text x="492" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">TAHAP 5</text>
+      <text x="492" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Development</text>
+      <text x="492" y="52" text-anchor="middle" font-size="7.5" fill="#475569">Next.js + Prisma</text>
+
+      <line x1="540" y1="37" x2="552" y2="37" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+      <rect x="554" y="10" width="96" height="54" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+      <text x="602" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">TAHAP 6</text>
+      <text x="602" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Testing &amp; QA</text>
+      <text x="602" y="52" text-anchor="middle" font-size="7.5" fill="#475569">39 Unit · 17 UAT</text>
+
+      <line x1="650" y1="37" x2="662" y2="37" stroke="#64748b" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+      <rect x="664" y="10" width="92" height="54" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+      <text x="710" y="27" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">TAHAP 7</text>
+      <text x="710" y="40" text-anchor="middle" font-size="8.2" fill="#0f172a">Deployment</text>
+      <text x="710" y="52" text-anchor="middle" font-size="7.5" fill="#475569">CI/CD · OCI · Ops</text>
+
+      <!-- Feedback loop -->
+      <path d="M 710 64 L 710 80 L 52 80 L 52 67" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <text x="382" y="77" text-anchor="middle" font-size="7.5" fill="#64748b">Siklus Pemeliharaan &amp; Iterasi Lanjutan (v2.3+)</text>
+    </svg>
+    <div class="diagram-caption">Gambar 1. Alur Terpadu 7 Tahap SDLC Aplikasi Manajemen Tugas dan Belajar Mahasiswa (v2.2.0).</div>
+  </div>
+
+  <table>
+    <tr>
+      <th style="width: 24%;">Tahap SDLC</th>
+      <th>Deliverable Utama</th>
+      <th style="width: 17%;">Status</th>
+    </tr>
+    <tr>
+      <td><strong>Tahap 1 — Perencanaan &amp; Analisis Kebutuhan</strong></td>
+      <td><code>docs/01_PRD.md</code>, <code>docs/02_SRS.md</code> (UVP, MVP vs Backlog, SLA Numerik, Matriks Ketertelusuran)</td>
+      <td><span class="badge-ok">SELESAI &amp; SINKRON</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tahap 2 — Perancangan UI/UX</strong></td>
+      <td>Figma Design (3 halaman), <code>FULL_UI_UX_PROTOTYPE_SUITE.html</code>, <code>ANDROID_UI_UX_PROTOTYPE.html</code>, <code>docs/03..05</code></td>
+      <td><span class="badge-ok">SELESAI &amp; SINKRON</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tahap 3 — Perancangan Sistem &amp; Proses</strong></td>
+      <td><code>docs/07_SYSTEM_ARCHITECTURE.md</code> (8 diagram UML/Arsitektur), <code>docs/08_API_SPECIFICATION.md</code>, <code>docs/openapi.yaml</code></td>
+      <td><span class="badge-ok">SELESAI &amp; SINKRON</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tahap 4 — Perancangan Database</strong></td>
+      <td><code>docs/06_DATABASE_DESIGN.md</code> (ERD 15 tabel, 3NF, Kamus Data, 11 indeks), <code>prisma/schema.prisma</code></td>
+      <td><span class="badge-ok">SELESAI &amp; SINKRON</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tahap 5 — Pengembangan / Coding</strong></td>
+      <td>Source code Next.js <code>15.5.29</code> (41 halaman, 59 API Route Handlers, Theme Sync, Study Planner, BullMQ Worker)</td>
+      <td><span class="badge-ok">TERVERIFIKASI</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tahap 6 — Pengujian &amp; QA</strong></td>
+      <td><code>docs/09_TESTING_STRATEGY.md</code>, <code>docs/18_UAT_AND_QA_REPORT.md</code>, <code>scripts/load-test.mjs</code>, <code>tests/</code></td>
+      <td><span class="badge-ok">LULUS (100%)</span></td>
+    </tr>
+    <tr>
+      <td><strong>Tahap 7 — Deployment &amp; Maintenance</strong></td>
+      <td><code>.github/workflows/ci.yml</code>, <code>/api/health</code> telemetry, <code>deploy/cloudflare/</code>, <code>docs/11 &amp; 13</code></td>
+      <td><span class="badge-ok">SIAP PRODUKSI</span></td>
+    </tr>
+  </table>
+
+  <!-- TAHAP 1 -->
+  <h2>TAHAP 1: Perencanaan &amp; Analisis Kebutuhan (<em>Planning &amp; Requirement Analysis</em>)</h2>
+
+  <h3>1.1 Identifikasi Masalah, Riset Kompetitor &amp; Unique Value Proposition (UVP)</h3>
+  <p>
+    Mahasiswa menghadapi fragmentasi informasi ketika harus mengelola tugas pribadi, tugas akademik dari banyak mata kuliah, dan jadwal belajar mandiri di aplikasi yang terpisah. Di sisi lain, dosen membutuhkan distribusi tugas terpusat berdasarkan <em>enrollment</em> kelas dengan pelacakan progres per mahasiswa yang aman dan tidak mencampur data pribadi mahasiswa.
+  </p>
+  <ul>
+    <li><strong>Perbandingan Kompetitor:</strong> LMS umum (<em>Google Classroom/Moodle</em>) tidak menyediakan manajemen tugas personal maupun perencana belajar mandiri; aplikasi to-do umum (<em>Notion/Todoist</em>) tidak memiliki relasi peran Dosen–Mahasiswa dan distribusi tugas berbasis <em>enrollment</em>.</li>
+    <li><strong>Unique Value Proposition (UVP):</strong> Platform web terpadu berbasis 3 peran (<strong>Mahasiswa</strong>, <strong>Guru/Dosen</strong>, <strong>Admin</strong>) dengan <em>Unified Task Workspace</em>, distribusi tugas akademik <em>idempotent</em>, isolasi privasi data pribadi, serta <strong>Study Planner</strong> berbasis Sistem Pakar (<code>R1–R6</code>) yang terhubung ke kalender hari libur nasional (<code>Nager.Date</code>).</li>
+  </ul>
+
+  <h3>1.2 Kebutuhan Fungsional &amp; Non-Fungsional</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Kebutuhan Fungsional (4 Kelompok Peran)</div>
+      <ul>
+        <li><strong>Visitor:</strong> Landing page, login username + password, registrasi mandiri Mahasiswa.</li>
+        <li><strong>Mahasiswa:</strong> CRUD &amp; arsip tugas personal, update progres tugas akademik terbuka, CRUD aktivitas belajar, riwayat tugas &amp; belajar, Study Planner (<code>R1–R6</code>), notifikasi.</li>
+        <li><strong>Guru/Dosen:</strong> Kelola MK diampu, buat/edit/tutup tugas akademik (distribusi otomatis ke mahasiswa <code>Terdaftar</code>), pantau &amp; koreksi progres dengan audit pelaku.</li>
+        <li><strong>Admin:</strong> Kelola akun Mahasiswa &amp; Guru/Dosen (termasuk <em>temporary password</em> TTL 72 jam), kelola MK &amp; enrollment M:N, monitoring akademik <em>read-only</em>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">Kebutuhan Non-Fungsional (SLA &amp; Standar Kualitas)</div>
+      <ul>
+        <li><strong>Performa:</strong> Load halaman <code>&lt; 2.0 detik</code> (<code>SRS-NFR-PERF-001</code>), latensi API <code>p95 &lt;= 500 ms</code> (<code>PERF-002</code>), timeout API eksternal <code>5 detik</code>.</li>
+        <li><strong>Ketersediaan:</strong> Target uptime <code>&gt;= 99.5%</code> pada VM OCI.</li>
+        <li><strong>Keamanan:</strong> Hash <code>bcryptjs</code> (<code>$2b$12$</code>/<code>$2y$12$</code>), Dual Auth (Session <code>7200s</code> + JWT <code>15m/7d</code> revokasi Redis), <code>row_version</code> (<code>409</code>), RBAC + IDOR <code>404</code>, rate limit Redis (<code>5/m</code> login, <code>30/m</code> API).</li>
+        <li><strong>Aksesibilitas &amp; Browser:</strong> WCAG 2.2 AA (<code>0 violations</code>), Chrome/Edge <code>&gt;=123</code>, Firefox <code>&gt;=125</code>, Safari <code>&gt;=17.5</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>1.3 Penentuan MVP (<code>v2.2.0</code>) vs Backlog (<code>v2.3+</code>) &amp; Output Dokumen</h3>
+  <p>
+    <strong>MVP v2.2.0</strong> mencakup seluruh fitur inti manajemen tugas, distribusi akademik, aktivitas belajar, Study Planner, notifikasi BullMQ, dan OpenAPI <code>3.1.0</code>. Fitur tambahan seperti aplikasi mobile native/PWA offline-first, ekspor PDF/CSV langsung dari UI, dan sinkronisasi kalender eksternal ditempatkan pada <strong>Backlog v2.3+</strong>. Output utama: <code>docs/01_PRD.md</code> dan <code>docs/02_SRS.md</code> (termasuk matriks ketertelusuran <code>§9</code>).
+  </p>
+
+  <!-- TAHAP 2 -->
+  <h2>TAHAP 2: Perancangan Pengalaman &amp; Antarmuka Pengguna (<em>UI/UX Design</em>)</h2>
+  <ul>
+    <li><strong>User Flow &amp; Information Architecture:</strong> Total <strong>41 rute halaman</strong> terstruktur ke dalam 5 kelompok: Public (<code>3</code>), Shared Authenticated (<code>4</code>), Mahasiswa (<code>14</code>), Guru/Dosen (<code>9</code>), dan Administrator (<code>11</code>).</li>
+    <li><strong>Wireframing (Low-Fidelity):</strong> Sketsa tata letak hitam-putih disusun untuk dua breakpoint: <strong>Desktop Web (<code>1280px</code>)</strong> dengan sidebar kiri + topbar + split workspace, serta <strong>Android/Mobile (<code>360×800dp</code>)</strong> dengan kartu ringkas, FAB aksi cepat, dan <code>MobileBottomNav</code>.</li>
+    <li><strong>Design System &amp; Mockup (High-Fidelity):</strong> Token CSS (<code>src/styles/tokens.css</code>) dipadukan dengan <strong>Bootstrap <code>5.3.9</code></strong> dan <strong>Bootstrap Icons <code>1.13.2</code></strong>. Sinkronisasi tema <em>Light/Dark</em> dilakukan secara atomik lewat <code>src/lib/theme.ts</code> (menyelaraskan <code>data-theme</code>, <code>data-bs-theme</code>, <code>color-scheme</code>, cookie, dan <code>localStorage</code> tanpa kedipan). Dashboard Mahasiswa menerapkan redesign <em>Unified Split Focus</em>.</li>
+    <li><strong>Prototyping &amp; Usability Testing:</strong> File desain <strong>Figma (3 halaman)</strong> dilengkapi prototipe HTML interaktif <code>docs/FULL_UI_UX_PROTOTYPE_SUITE.html</code> (seluruh 41 layar Web &amp; Android, mode Light/Dark/Wireframe + ekspor SVG ke Figma) dan <code>docs/ANDROID_UI_UX_PROTOTYPE.html</code>, serta skenario evaluasi <code>UT-01..UT-04</code>.</li>
+  </ul>
+
+  <!-- TAHAP 3 -->
+  <div class="page-break"></div>
+  <h2>TAHAP 3: Perancangan Alur Sistem &amp; Proses (<em>System &amp; Process Design</em>)</h2>
+
+  <h3>3.1 Diagram UML &amp; Arsitektur Sistem</h3>
+  <p>
+    Seluruh perilaku sistem dipetakan ke dalam <strong>8 diagram UML/Arsitektur</strong> pada <code>docs/07_SYSTEM_ARCHITECTURE.md</code>: Use Case Diagram (4 aktor + Scheduler), 2 Activity Diagram Swimlane (Distribusi Tugas Akademik &amp; Study Planner), serta 3 Sequence Diagram (Dual Auth, Update Progres dengan <code>row_version</code>, dan BullMQ Reminder Job). Sistem menerapkan pola <strong>Next.js <code>15.5.29</code> Full-Stack Modular Monolith</strong> dengan akses basis data ketat di sisi server.
+  </p>
+
+  <div class="diagram-box">
+    <svg viewBox="0 0 740 165" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" style="max-height: 158px;">
+      <defs>
+        <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+        </marker>
+      </defs>
+      <!-- Client -->
+      <rect x="8" y="45" width="118" height="62" rx="6" fill="#f8fafc" stroke="#334155" stroke-width="1.3"/>
+      <text x="67" y="67" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">Client Browser</text>
+      <text x="67" y="80" text-anchor="middle" font-size="8" fill="#475569">Desktop / Mobile</text>
+      <text x="67" y="93" text-anchor="middle" font-size="7.5" fill="#64748b">Cookie / JWT Bearer</text>
+
+      <line x1="126" y1="76" x2="152" y2="76" stroke="#475569" stroke-width="1.3" marker-end="url(#arr2)"/>
+
+      <!-- Proxy -->
+      <rect x="154" y="45" width="114" height="62" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+      <text x="211" y="67" text-anchor="middle" font-size="9" font-weight="700" fill="#1e3a8a">Nginx HTTPS</text>
+      <text x="211" y="80" text-anchor="middle" font-size="8" fill="#1e40af">Reverse Proxy</text>
+      <text x="211" y="93" text-anchor="middle" font-size="7.5" fill="#475569">/ Cloudflare Tunnel</text>
+
+      <line x1="268" y1="76" x2="294" y2="76" stroke="#475569" stroke-width="1.3" marker-end="url(#arr2)"/>
+
+      <!-- Next.js Monolith -->
+      <rect x="296" y="12" width="218" height="138" rx="7" fill="#f0fdf4" stroke="#059669" stroke-width="1.4"/>
+      <text x="405" y="29" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">Next.js 15 Modular Monolith (Node 22)</text>
+
+      <rect x="308" y="38" width="194" height="28" rx="4" fill="#ffffff" stroke="#86efac"/>
+      <text x="405" y="51" text-anchor="middle" font-size="8.3" font-weight="600" fill="#0f172a">App Router (41 Pages) &amp; 59 API Handlers</text>
+      <text x="405" y="61" text-anchor="middle" font-size="7.4" fill="#475569">Server Components · Theme Sync · Bootstrap 5.3</text>
+
+      <rect x="308" y="73" width="194" height="28" rx="4" fill="#ffffff" stroke="#86efac"/>
+      <text x="405" y="86" text-anchor="middle" font-size="8.3" font-weight="600" fill="#0f172a">Better Auth 1.7 + JWT HS256 + Policy Layer</text>
+      <text x="405" y="96" text-anchor="middle" font-size="7.4" fill="#475569">RBAC · IDOR 404 · Zod 4.6 · Rate Limit</text>
+
+      <rect x="308" y="108" width="194" height="32" rx="4" fill="#ffffff" stroke="#86efac"/>
+      <text x="405" y="121" text-anchor="middle" font-size="8.3" font-weight="600" fill="#0f172a">Domain Services + Prisma 7 + Expert Engine</text>
+      <text x="405" y="132" text-anchor="middle" font-size="7.4" fill="#475569">Aturan R1–R6 · BullMQ 6.7 Worker + Cron</text>
+
+      <!-- Connections to Storage & External -->
+      <line x1="514" y1="42" x2="562" y2="32" stroke="#475569" stroke-width="1.3" marker-end="url(#arr2)"/>
+      <line x1="514" y1="82" x2="562" y2="82" stroke="#475569" stroke-width="1.3" marker-end="url(#arr2)"/>
+      <line x1="514" y1="122" x2="562" y2="132" stroke="#475569" stroke-width="1.3" marker-end="url(#arr2)"/>
+
+      <!-- MySQL -->
+      <rect x="564" y="8" width="166" height="44" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="1.3"/>
+      <text x="647" y="26" text-anchor="middle" font-size="9" font-weight="700" fill="#854d0e">MySQL 8.4 LTS</text>
+      <text x="647" y="40" text-anchor="middle" font-size="7.6" fill="#713f12">InnoDB · utf8mb4 · 15 Tabel</text>
+
+      <!-- Redis -->
+      <rect x="564" y="60" width="166" height="44" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
+      <text x="647" y="78" text-anchor="middle" font-size="9" font-weight="700" fill="#991b1b">Redis 8 (noeviction)</text>
+      <text x="647" y="92" text-anchor="middle" font-size="7.6" fill="#7f1d1d">Cache 24h · Rate Limit · JWT jti · Queue</text>
+
+      <!-- External API -->
+      <rect x="564" y="112" width="166" height="44" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
+      <text x="647" y="130" text-anchor="middle" font-size="9" font-weight="700" fill="#5b21b6">Nager.Date Public API</text>
+      <text x="647" y="144" text-anchor="middle" font-size="7.6" fill="#4c1d95">Hari Libur ID · Timeout 5s · Fallback</text>
+    </svg>
+    <div class="diagram-caption">Gambar 2. Arsitektur Teknis Next.js Modular Monolith, Penyimpanan Data, Antrean, dan Integrasi Eksternal.</div>
+  </div>
+
+  <h3>3.2 Spesifikasi API (<em>API Contract</em>)</h3>
+  <p>
+    Kontrak komunikasi Frontend–Backend terdokumentasi formal dalam <code>docs/openapi.yaml</code> (standar <strong>OpenAPI <code>3.1.0</code></strong>, tervalidasi) dan <code>docs/08_API_SPECIFICATION.md</code>, memuat <strong>58 path</strong>, <strong>71 operasi HTTP</strong>, dan <strong>9 skema JSON</strong> standar, didukung koleksi <strong>Bruno (72 request)</strong> untuk pengujian kontrak API.
+  </p>
+
+  <!-- TAHAP 4 -->
+  <h2>TAHAP 4: Perancangan Database (<em>Database Design</em>)</h2>
+  <ul>
+    <li><strong>Pemodelan Konseptual &amp; Logis (ERD — 15 Tabel Aktif):</strong> Basis data <code>db_manajemen_akademik</code> terdiri dari <strong>12 tabel domain</strong> (<code>users</code>, <code>mahasiswa_profiles</code>, <code>guru_dosen_profiles</code>, <code>mata_kuliah</code>, <code>enrollments</code>, <code>tasks</code>, <code>academic_task_progress</code>, <code>study_activities</code>, <code>notifications</code>, <code>master_status_tugas</code>, <code>master_prioritas</code>, <code>master_status_aktivitas_belajar</code>) dan <strong>3 tabel Better Auth</strong> (<code>auth_sessions</code>, <code>auth_accounts</code>, <code>auth_verifications</code>).</li>
+    <li><strong>Kardinalitas Relasi:</strong> Relasi <code>1:1</code> pada profil user; <code>1:N</code> pada pengampu mata kuliah, notifikasi, dan definisi tugas → progres; serta <code>M:N</code> antara Mahasiswa dan Mata Kuliah melalui tabel pivot <code>enrollments</code> dengan constraint unik <code>(id_mahasiswa, id_mata_kuliah)</code>.</li>
+    <li><strong>Normalisasi (1NF → 2NF → 3NF):</strong> Seluruh atribut atomik, tabel master referensi terpisah, dan definisi tugas akademik (<code>tasks</code>) dipisahkan dari progres individual (<code>academic_task_progress</code>) sehingga bebas redundansi serta anomali insert/update/delete.</li>
+    <li><strong>Perancangan Fisik &amp; Optimasi:</strong> Engine <strong>MySQL <code>8.4 LTS</code></strong> (<code>InnoDB</code>, <code>utf8mb4_unicode_ci</code>) via <strong>Prisma <code>7.10.1</code></strong>, dilengkapi constraint <code>UNIQUE</code> (termasuk <code>(id_task, id_mahasiswa)</code> dan <code>dedup_key</code>), kolom <code>row_version</code> untuk kontrol konkurensi, dan <strong>11 indeks fisik</strong> pada kolom filter, deadline, dan FK. Output: <code>docs/06_DATABASE_DESIGN.md</code>, <code>prisma/schema.prisma</code>, <code>prisma/migrations/</code>.</li>
+  </ul>
+
+  <!-- TAHAP 5 -->
+  <h2>TAHAP 5: Pengembangan / Coding (<em>Development</em>)</h2>
+  <table>
+    <tr>
+      <th style="width: 24%;">Lapisan Pengembangan</th>
+      <th>Implementasi Utama</th>
+    </tr>
+    <tr>
+      <td><strong>Backend (Sisi Server)</strong></td>
+      <td>Arsitektur modular pada <code>src/modules/*</code> (skema <code>Zod 4.6.7</code>, <code>policy.ts</code>, <code>service.ts</code>), <strong>59 API Route Handlers</strong> (<code>src/app/api/**</code>), Dual Auth (Better Auth <code>1.7.29</code> + JWT <code>HS256</code> di <code>src/lib/jwt.ts</code>), Prisma Migrate, dan worker <strong>BullMQ <code>6.7.10</code></strong> untuk pengingat deadline.</td>
+    </tr>
+    <tr>
+      <td><strong>Frontend (Sisi Klien)</strong></td>
+      <td><strong>41 halaman</strong> Next.js <code>15.5.29</code> App Router + React <code>19.3.1</code> + Bootstrap <code>5.3.9</code>. Mencakup <code>src/lib/theme.ts</code> (sinkronisasi tema Light/Dark), <code>StudentDashboardWorkspace.tsx</code> (<em>Unified Split Focus</em>), <code>MobileBottomNav.tsx</code>, dan <code>StudyPlannerClient.tsx</code>.</td>
+    </tr>
+    <tr>
+      <td><strong>Integrasi Pihak Ketiga</strong></td>
+      <td>Integrasi <strong>Nager.Date Public Holidays API</strong> via <code>src/modules/integrations/holidays.ts</code> dengan URL anti-SSRF, timeout <code>5 detik</code>, cache Redis <code>24 jam</code>, mesin aturan <code>R1–R6</code>, dan <em>graceful degradation</em> jika upstream gagal.</td>
+    </tr>
+  </table>
+
+  <!-- TAHAP 6 -->
+  <div class="page-break"></div>
+  <h2>TAHAP 6: Pengujian &amp; Penjaminan Mutu (<em>Testing &amp; Quality Assurance</em>)</h2>
+
+  <h3>6.1 Ringkasan Verifikasi Pengujian Otomatis</h3>
+  <table>
+    <tr>
+      <th style="width: 24%;">Lapisan Uji</th>
+      <th style="width: 36%;">Tool &amp; Perintah</th>
+      <th>Cakupan &amp; Hasil</th>
+      <th style="width: 14%;">Status</th>
+    </tr>
+    <tr>
+      <td><strong>Lint &amp; Typecheck</strong></td>
+      <td>ESLint <code>9.39.5</code> + TypeScript <code>5.9.3</code> (<code>npm run lint &amp;&amp; npm run typecheck</code>)</td>
+      <td>Seluruh <code>src/</code>, <code>tests/</code>, <code>scripts/</code> — <code>0 errors</code></td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Schema &amp; Parity</strong></td>
+      <td>Prisma <code>7.10.1</code> (<code>db:validate</code>, <code>db:verify-diff</code>)</td>
+      <td>15 tabel aktif sesuai migrasi (<code>No difference detected</code>)</td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Unit Testing</strong></td>
+      <td>Vitest <code>5.1.2</code> (<code>npm run test:unit</code>)</td>
+      <td><strong>10/10 file</strong>, <strong>39/39 test</strong> (Zod, Policy, JWT, <code>R1–R6</code>, Theme Sync, UI)</td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Integration &amp; API</strong></td>
+      <td>Vitest <code>5.1.2</code> + MySQL <code>8.4</code> + Redis <code>8</code> (<code>test:integration</code>)</td>
+      <td><strong>10 file</strong> (Auth, CRUD, distribusi <em>idempotent</em>, <code>409</code>, BullMQ, Holiday API)</td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Functional, E2E &amp; A11y</strong></td>
+      <td>Playwright <code>1.65.1</code> + <code>@axe-core/playwright</code></td>
+      <td>Desktop (<code>1280×720</code>) &amp; Mobile (<code>390×844</code>) Light/Dark; <strong>WCAG 2.2 AA <code>0 violations</code></strong></td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Performance / Load</strong></td>
+      <td>Node.js Runner (<code>npm run test:load</code> → <code>scripts/load-test.mjs</code>)</td>
+      <td>Uji <em>concurrent requests</em> dengan validasi <code>p95 &lt;= 500 ms</code> &amp; <code>errorRate = 0%</code></td>
+      <td><span class="badge-info">TEROTOMASI</span></td>
+    </tr>
+    <tr>
+      <td><strong>Security Testing</strong></td>
+      <td>Policy Matrix + Integration Auth/API Suite</td>
+      <td>RBAC <code>403</code>, IDOR <code>404</code>, CSRF, Rate Limit <code>429</code>, SSRF-safe, Parameterized SQL</td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+    <tr>
+      <td><strong>Production Build</strong></td>
+      <td>Next.js <code>15.5.29</code> (<code>npm run build</code>)</td>
+      <td>Kompilasi penuh 41 halaman + 59 API routes (9/9 static pages)</td>
+      <td><span class="badge-ok">LULUS</span></td>
+    </tr>
+  </table>
+
+  <h3>6.2 Log Perbaikan Bug (<code>BUG-01..BUG-05</code>) &amp; Berita Acara UAT</h3>
+  <ul>
+    <li><strong>Bug Fix Log:</strong> Seluruh 5 temuan telah diselesaikan dan diverifikasi: <code>BUG-01</code> (hygiene data seeding legacy &amp; <code>dedup_key</code>), <code>BUG-02</code> (sinkronisasi tema atomik di <code>src/lib/theme.ts</code>), <code>BUG-03</code> (kontras Dark Mode <code>.app-neutral-badge</code> pada Study Planner), <code>BUG-04</code> (penyelarasan <code>aria-label</code> E2E theme toggle), dan <code>BUG-05</code> (migrasi <code>.github/workflows/ci.yml</code> dari PHP/Laravel ke Node.js 22).</li>
+    <li><strong>User Acceptance Testing (UAT):</strong> <strong>17/17 skenario UAT</strong> (<code>UAT-01..UAT-17</code>) lintas 4 peran dinyatakan <strong>PASS</strong>. Berita acara persetujuan rilis lengkap terdokumentasi di <code>docs/18_UAT_AND_QA_REPORT.md</code>.</li>
+  </ul>
+
+  <!-- TAHAP 7 -->
+  <h2>TAHAP 7: Implementasi &amp; Pemeliharaan (<em>Deployment &amp; Maintenance</em>)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">7.1 Infrastruktur, CI/CD &amp; Deployment</div>
+      <ul>
+        <li><strong>Single VM OCI:</strong> Menjalankan Nginx Reverse Proxy (SSL/HTTPS), Node.js <code>22 LTS</code> (Next.js App + BullMQ Worker via <code>systemd</code>), MySQL <code>8.4 LTS</code>, dan Redis <code>8</code>.</li>
+        <li><strong>Cloudflare Tunnel (Opsional):</strong> Manifes siap pakai di <code>deploy/cloudflare/cloudflared-config.yml</code> &amp; <code>cloudflared.service</code> untuk eksposur terenkripsi.</li>
+        <li><strong>CI/CD GitHub Actions:</strong> <code>.github/workflows/ci.yml</code> otomatis menjalankan <code>lint</code>, <code>typecheck</code>, <code>test:unit</code>, <code>next build</code>, dan <code>test:integration</code> (container <code>mysql:8.4</code> &amp; <code>redis:8</code>).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-title">7.2 Monitoring, Observability &amp; Maintenance</div>
+      <ul>
+        <li><strong>Telemetri <code>/api/health</code>:</strong> Melaporkan status <code>database</code> &amp; <code>redis</code> beserta metrik <code>uptimeSeconds</code>, <code>dbLatencyMs</code>, <code>redisLatencyMs</code>, dan <code>memoryMb</code> (<code>rss</code>, <code>heapUsed</code>, <code>heapTotal</code>).</li>
+        <li><strong>Log Operasional:</strong> Pemantauan layanan lewat <code>journalctl</code>, log Nginx, serta antrean job gagal pada BullMQ.</li>
+        <li><strong>Pemeliharaan Berkala:</strong> Backup harian MySQL (<code>scripts/db-backup.sh</code>), uji restore, <code>npm audit</code> bulanan, optimasi indeks, dan iterasi fitur kembali ke Tahap 1 untuk <code>v2.3+</code>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>Kesimpulan &amp; Status Kelayakan Rilis:</strong> Seluruh artefak dokumentasi, rancangan UI/UX, diagram UML &amp; kontrak API OpenAPI <code>3.1.0</code>, skema basis data 15 tabel 3NF, implementasi kode produksi Next.js <code>15.5.29</code>, hasil pengujian QA/UAT (<code>39/39</code> unit test, <code>17/17</code> UAT, <code>0</code> pelanggaran WCAG 2.2 AA), serta otomasi CI/CD dan observability telah tersinkronisasi penuh pada baseline <strong><code>v2.2.0</code></strong> dan dinyatakan <strong>LAYAK RILIS</strong>.
+  </div>
+
+  <h2>Lampiran: Indeks Dokumen &amp; Artefak Proyek</h2>
+  <table>
+    <tr>
+      <th style="width: 14%;">Kode</th>
+      <th style="width: 44%;">Path File / Artefak</th>
+      <th>Peran dalam SDLC</th>
+    </tr>
+    <tr><td><code>DOC-00</code></td><td><code>docs/00_PROJECT_OVERVIEW.md</code></td><td>Ringkasan baseline proyek &amp; aturan bisnis</td></tr>
+    <tr><td><code>DOC-01..02</code></td><td><code>docs/01_PRD.md</code>, <code>docs/02_SRS.md</code></td><td><strong>Tahap 1</strong> — PRD, UVP, MVP/Backlog, SRS &amp; Traceability</td></tr>
+    <tr><td><code>DOC-03..05</code></td><td><code>docs/03_UI_UX_SPECIFICATION.md</code>, <code>04_DESIGN_SYSTEM.md</code>, <code>05_COMPONENT_LIBRARY.md</code></td><td><strong>Tahap 2</strong> — IA, Wireframe, Design System &amp; Komponen</td></tr>
+    <tr><td><code>PROTO</code></td><td><code>docs/FULL_UI_UX_PROTOTYPE_SUITE.html</code>, <code>docs/ANDROID_UI_UX_PROTOTYPE.html</code>, Figma</td><td><strong>Tahap 2</strong> — Prototipe Interaktif Web &amp; Android (41 Layar)</td></tr>
+    <tr><td><code>DOC-07..08</code></td><td><code>docs/07_SYSTEM_ARCHITECTURE.md</code>, <code>08_API_SPECIFICATION.md</code>, <code>docs/openapi.yaml</code></td><td><strong>Tahap 3</strong> — 8 Diagram UML/Arsitektur &amp; OpenAPI <code>3.1.0</code></td></tr>
+    <tr><td><code>DOC-06</code></td><td><code>docs/06_DATABASE_DESIGN.md</code>, <code>prisma/schema.prisma</code></td><td><strong>Tahap 4</strong> — ERD 15 Tabel, 3NF, DDL, Kamus Data</td></tr>
+    <tr><td><code>CODE</code></td><td><code>src/</code>, <code>prisma/</code>, <code>scripts/</code>, <code>bruno/</code></td><td><strong>Tahap 5</strong> — Source Code Next.js Full-Stack &amp; Koleksi API</td></tr>
+    <tr><td><code>DOC-09, 18</code></td><td><code>docs/09_TESTING_STRATEGY.md</code>, <code>18_UAT_AND_QA_REPORT.md</code>, <code>scripts/load-test.mjs</code></td><td><strong>Tahap 6</strong> — Strategi Uji, Load Test, Bug Log &amp; UAT</td></tr>
+    <tr><td><code>DOC-11, 13</code></td><td><code>docs/11_DEMO_DEPLOYMENT.md</code>, <code>13_TECHNICAL_REPORT.md</code>, <code>.github/workflows/ci.yml</code>, <code>deploy/cloudflare/</code></td><td><strong>Tahap 7</strong> — Deployment OCI, Cloudflare Tunnel, CI/CD, Observability</td></tr>
+    <tr><td><code>DOC-19</code></td><td><code>docs/19_LAPORAN_SDLC_LENGKAP.md</code>, <code>docs/LAPORAN_SDLC_LENGKAP.html</code>, <code>docs/LAPORAN_SDLC_LENGKAP.pdf</code></td><td><strong>Konsolidasi</strong> — Laporan Lengkap Aplikasi SDLC Tahap 1–7</td></tr>
+  </table>
+
+  <div class="footer-note">
+    <span>Aplikasi Manajemen Tugas dan Belajar Mahasiswa · Baseline v2.2.0</span>
+    <span>DOC-19 · Laporan Lengkap SDLC Tahap 1–7 · 14 Desember 2026</span>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+meta {
+  name: MHS-13 Arsipkan Aktivitas Belajar
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{baseUrl}}/mahasiswa/study-activities/{{idAktivitas}}/archive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

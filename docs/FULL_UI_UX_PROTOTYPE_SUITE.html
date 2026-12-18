@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Full SDLC Stage 2 UI/UX Suite — Web (1280px) &amp; Android (360×800dp)</title>
+  <style>
+  :root {
+    --background: #0f172a;
+    --card: #1e293b;
+    --card-border: #334155;
+    --foreground: #f8fafc;
+    --muted-foreground: #cbd5e1;
+    --primary: #2563eb;
+    --primary-foreground: #ffffff;
+    --secondary: #334155;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0b1120 !important; color: var(--foreground); margin: 0; padding: 16px; }
+  .max-w-\[1680px\] { max-width: 1680px; margin: 0 auto; }
+  .space-y-3 > * + * { margin-top: 12px; }
+  .space-y-2 > * + * { margin-top: 8px; }
+  .p-3 { padding: 12px; }
+  .px-3 { padding-left: 12px; padding-right: 12px; }
+  .py-2 { padding-top: 8px; padding-bottom: 8px; }
+  .px-2\.5 { padding-left: 10px; padding-right: 10px; }
+  .py-1 { padding-top: 4px; padding-bottom: 4px; }
+  .py-1\.5 { padding-top: 6px; padding-bottom: 6px; }
+  .pt-2 { padding-top: 8px; }
+  .pb-4 { padding-bottom: 16px; }
+  .rounded-xl { border-radius: 12px; }
+  .rounded-lg { border-radius: 8px; }
+  .rounded-md { border-radius: 6px; }
+  .border { border: 1px solid var(--card-border); }
+  .border-t { border-top: 1px solid var(--card-border); }
+  .bg-\[var\(--card\)\] { background: var(--card); }
+  .bg-\[var\(--background\)\] { background: var(--background); }
+  .bg-\[var\(--primary\)\] { background: var(--primary); }
+  .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+  .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+  .text-\[var\(--foreground\)\] { color: var(--foreground); }
+  .text-sm { font-size: 14px; }
+  .text-xs { font-size: 12px; }
+  .font-bold { font-weight: 700; }
+  .font-semibold { font-weight: 600; }
+  .font-medium { font-weight: 500; }
+  .text-center { text-align: center; }
+  .flex { display: flex; }
+  .inline-flex { display: inline-flex; }
+  .flex-wrap { flex-wrap: wrap; }
+  .flex-col { flex-direction: column; }
+  .flex-1 { flex: 1 1 0%; }
+  .flex-shrink-0 { flex-shrink: 0; }
+  .items-center { align-items: center; }
+  .items-start { align-items: flex-start; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .gap-1\.5 { gap: 6px; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .gap-6 { gap: 24px; }
+  .overflow-x-auto { overflow-x: auto; }
+  .hidden { display: none; }
+  button { cursor: pointer; font-family: inherit; }
+  @media (min-width: 640px) { .sm\:flex-row { flex-direction: row; } .sm\:items-center { align-items: center; } }
+  @media (min-width: 1280px) { .xl\:flex-row { flex-direction: row; } }
+</style>
+</head>
+<body class="bg-transparent text-[var(--foreground)] antialiased p-3 sm:p-4 m-0">
+  <div class="max-w-[1680px] mx-auto space-y-3">
+    <!-- Top Control Bar -->
+    <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--card-border)] space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold">SDLC Tahap 2 — Complete UI/UX Prototype &amp; Wireframe Suite (Web + Android)</div>
+          <div class="text-xs text-[var(--muted-foreground)]">Mencakup seluruh peran (Guest/Auth, Mahasiswa, Guru/Dosen, Admin) dalam Light Mode, Dark Mode Sinkron, &amp; Low-Fi Wireframe + Ekspor SVG Editable untuk Figma.</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Platform Switcher -->
+          <div class="inline-flex rounded-lg border border-[var(--card-border)] p-0.5 bg-[var(--background)] text-xs">
+            <button type="button" id="plat-both" onclick="setPlatform('both')" class="px-2.5 py-1 rounded-md font-medium">Web + Android</button>
+            <button type="button" id="plat-web" onclick="setPlatform('web')" class="px-2.5 py-1 rounded-md font-medium">Web (1280px)</button>
+            <button type="button" id="plat-android" onclick="setPlatform('android')" class="px-2.5 py-1 rounded-md font-medium">Android (360dp)</button>
+          </div>
+          <!-- Theme / Fidelity Switcher -->
+          <div class="inline-flex rounded-lg border border-[var(--card-border)] p-0.5 bg-[var(--background)] text-xs">
+            <button type="button" id="thm-light" onclick="setScheme('light')" class="px-2.5 py-1 rounded-md font-medium">☀ Light</button>
+            <button type="button" id="thm-dark" onclick="setScheme('dark')" class="px-2.5 py-1 rounded-md font-medium">☾ Dark Sync</button>
+            <button type="button" id="thm-wireframe" onclick="setScheme('wireframe')" class="px-2.5 py-1 rounded-md font-medium">▦ Wireframe</button>
+          </div>
+          <!-- Copy SVG Buttons -->
+          <button type="button" onclick="copyFigmaSvg('web')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[var(--card-border)] bg-[var(--background)] hover:opacity-90">
+            Copy SVG Web → Figma
+          </button>
+          <button type="button" onclick="copyFigmaSvg('android')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            Copy SVG Android → Figma
+          </button>
+        </div>
+      </div>
+
+      <!-- Role & Screen Selector Matrix -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 pt-2 border-t border-[var(--card-border)]">
+        <div class="flex flex-wrap gap-1.5" id="role-tabs"></div>
+        <div class="hidden sm:block h-4 w-px bg-[var(--card-border)] mx-1"></div>
+        <div class="flex flex-wrap gap-1.5 flex-1" id="screen-tabs"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden px-3 py-2 rounded-lg text-xs font-medium border border-[var(--card-border)] bg-[var(--card)]"></div>
+
+    <!-- Route Coverage Banner -->
+    <div id="route-meta" class="px-3 py-2 rounded-lg bg-[var(--card)] border border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+    <!-- Main Stage: Web Desktop + Android Mobile -->
+    <div id="stage" class="flex flex-col xl:flex-row items-start justify-center gap-6 overflow-x-auto pb-4"></div>
+  </div>
+
+  <script>
+    const TOKENS = {
+      light: {
+        label: 'High-Fi Light Mode',
+        appBg: '#F8FAFC', surface: '#FFFFFF', surfaceMuted: '#F1F5F9',
+        textPrimary: '#0F172A', textSecondary: '#475569', border: '#E2E8F0',
+        primary: '#2563EB', primaryFill: '#2563EB', onPrimary: '#FFFFFF',
+        success: '#15803D', warning: '#B45309', danger: '#B91C1C', info: '#0369A1',
+        neutralBg: '#F1F5F9', neutralText: '#0F172A'
+      },
+      dark: {
+        label: 'High-Fi Dark Mode (Synchronized)',
+        appBg: '#0F172A', surface: '#1E293B', surfaceMuted: '#334155',
+        textPrimary: '#F8FAFC', textSecondary: '#CBD5E1', border: '#475569',
+        primary: '#60A5FA', primaryFill: '#2563EB', onPrimary: '#FFFFFF',
+        success: '#15803D', warning: '#B45309', danger: '#B91C1C', info: '#0369A1',
+        neutralBg: '#334155', neutralText: '#F8FAFC'
+      },
+      wireframe: {
+        label: 'Low-Fi Monokrom Wireframe',
+        appBg: '#F4F4F4', surface: '#FFFFFF', surfaceMuted: '#E5E5E5',
+        textPrimary: '#1F1F1F', textSecondary: '#5C5C5C', border: '#8E8E8E',
+        primary: '#1F1F1F', primaryFill: '#1F1F1F', onPrimary: '#FFFFFF',
+        success: '#3D3D3D', warning: '#525252', danger: '#1F1F1F', info: '#3D3D3D',
+        neutralBg: '#EAEAEA', neutralText: '#1F1F1F'
+      }
+    };
+
+    const CATALOG = {
+      guest_shared: {
+        label: '1. Guest, Auth & Shared (7 Routes)',
+        roleCode: 'mahasiswa',
+        userName: 'Rizky Pratama (230101042)',
+        roleBadge: 'Shared / Public',
+        screens: [
+          {
+            id: 'landing',
+            title: 'Landing Page',
+            isGuest: true,
+            routes: ['/'],
+            cta: 'Masuk ke Akun',
+            kpis: [['Platform', 'Web + Mobile', 'Next.js 15 & REST JWT'], ['Database', 'MySQL 8.4', '12 Tabel Domain 3NF'], ['Status Layanan', '100% Aktif', 'Redis & BullMQ Ready']],
+            sectionTitle: 'Portal Terpusat Akademik & Produktivitas Belajar Mahasiswa',
+            rows: [
+              ['Mahasiswa', 'Registrasi mandiri, kelola tugas pribadi, update progres akademik & Sistem Pakar belajar.', 'Akses Publik', 'success', 'Daftar'],
+              ['Guru / Dosen', 'Kelola mata kuliah diampu, distribusi tugas akademik idempotent & koreksi progres.', 'Provisioned', 'info', 'Login'],
+              ['Administrator', 'Kelola akun & arsip, temporary password 72 jam, enrollment KRS & monitoring read-only.', 'Protected', 'primary', 'Login']
+            ]
+          },
+          {
+            id: 'login',
+            title: 'Login Akun',
+            isGuest: true,
+            routes: ['/login'],
+            formFields: [['Username', 'rizky.pratama'], ['Password', '••••••••••••']],
+            cta: 'Masuk Sekarang',
+            secondaryCta: 'Belum punya akun? Daftar Mahasiswa',
+            note: 'Mendukung Stateful Session Cookie (Web) & JWT Bearer Access/Refresh Token (Android Mobile), dilengkapi Rate Limiter Redis 5x/menit.'
+          },
+          {
+            id: 'register',
+            title: 'Registrasi Mahasiswa',
+            isGuest: true,
+            routes: ['/register'],
+            formFields: [['NPM Mahasiswa', '230101042'], ['Nama Lengkap', 'Rizky Pratama'], ['Username', 'rizky.pratama'], ['Password (Min. 8 Karakter)', '••••••••••••']],
+            cta: 'Buat Akun Mahasiswa',
+            secondaryCta: 'Sudah punya akun? Masuk',
+            note: 'Transaksi atomik Prisma membuat User + Credential Account + Profil Mahasiswa (role dikunci otomatis ke mahasiswa).'
+          },
+          {
+            id: 'notifications',
+            title: 'Inbox Notifikasi',
+            routes: ['/notifications'],
+            mobileTab: 'Beranda',
+            cta: 'Tandai Semua Dibaca',
+            kpis: [['Belum Dibaca', '2', 'Notifikasi baru'], ['Pengingat H-1', '1', 'Deadline akademik'], ['Retensi Otomatis', '90 Hari', 'Cleanup BullMQ 02:00 WIB']],
+            sectionTitle: 'Daftar Notifikasi In-App Terdeduplikasi',
+            rows: [
+              ['[Tugas Baru] Implementasi REST API & Sistem Pakar', 'IF302 • Didistribusikan oleh Dr. Budi Santoso • 10 menit lalu', 'Belum Dibaca', 'danger', 'Buka Tugas'],
+              ['[Deadline H-1] Rangkuman Normalisasi 3NF & ERD', 'Tenggat besok pukul 20:00 WIB • Segera selesaikan progres', 'Belum Dibaca', 'warning', 'Lihat'],
+              ['[Pengingat Belajar H-60m] Sesi Fokus REST API', 'Dijadwalkan mulai pukul 19:30 WIB selama 90 menit', 'Dibaca', 'neutral', 'Detail']
+            ]
+          },
+          {
+            id: 'account_theme',
+            title: 'Akun, Password & Tema',
+            routes: ['/account', '/account/password', '/account/appearance'],
+            mobileTab: 'Akun',
+            cta: 'Simpan Preferensi',
+            kpis: [['Status Akun', 'Aktif', 'Password terverifikasi'], ['Tema Aktif', 'Sinkron', 'data-theme + data-bs-theme'], ['Sesi Login', 'Aman', 'HttpOnly / JWT Bearer']],
+            sectionTitle: 'Pengaturan Profil, Keamanan Password & Sinkronisasi Tema',
+            rows: [
+              ['Preferensi Tema Antarmuka (Light / Dark Synchronized)', 'Sinkron instan antara tombol header, cookie SSR, color-scheme & pengaturan akun', 'Sinkron Aktif', 'primary', 'Ubah Tema'],
+              ['Rotasi & Pembaruan Password (bcryptjs cost 12)', 'Mendukung pergantian password mandiri & rotasi wajib temporary password 72 jam', 'Terlindungi', 'success', 'Ganti Password'],
+              ['Identitas Akademik (Immutable di MVP)', 'Username: rizky.pratama • NPM: 230101042 • Role: Mahasiswa', 'Terkunci', 'neutral', 'Lihat Profil']
+            ]
+          }
+        ]
+      },
+      mahasiswa: {
+        label: '2. Mahasiswa (15 Routes)',
+        roleCode: 'mahasiswa',
+        userName: 'Rizky Pratama (230101042)',
+        roleBadge: 'Mahasiswa',
+        screens: [
+          {
+            id: 'mhs_dashboard',
+            title: 'Dashboard Mahasiswa',
+            routes: ['/mahasiswa/dashboard'],
+            mobileTab: 'Beranda',
+            cta: '+ Tambah Tugas Pribadi',
+            secondaryCta: 'Jadwalkan Belajar',
+            kpis: [['Progres Akademik', '3', '1 kritis < 48 jam'], ['Tugas Personal', '4', 'Belum diarsipkan'], ['Sesi Belajar', '2', 'Malam ini 19:30'], ['Bentrok Libur', '1', '25 Des (Natal)']],
+            sectionTitle: 'Prioritas Tugas Terdekat (Unified Akademik & Pribadi)',
+            sideRailTitle: 'Rekomendasi Belajar Hari Ini',
+            sideRailItems: [
+              ['19:30 WIB • Malam Ini', 'Sesi Fokus: Integrasi REST API (IF302)', '90 menit • Direncanakan'],
+              ['Besok, 16:00 WIB', 'Review Normalisasi 3NF & DDL SQL (IF204)', '60 menit • Direncanakan']
+            ],
+            rows: [
+              ['Implementasi Modul Integrasi REST API & Sistem Pakar', 'IF302 — Rekayasa Perangkat Lunak • Tenggat: 15 Des 2026, 23:59 WIB', 'KRITIS (88/100)', 'danger', 'Update Progres'],
+              ['Rangkuman Bab 4 Normalisasi 3NF & ERD', 'IF204 — Sistem Basis Data • Tenggat: 16 Des 2026, 20:00 WIB', 'Sedang Dikerjakan', 'warning', 'Detail'],
+              ['Laporan Pengujian Aksesibilitas WCAG 2.2 AA', 'IF305 — Interaksi Manusia & Komputer • Tenggat: 25 Des 2026, 18:00 WIB', 'Bentrok Libur 25 Des', 'warning', 'Majukan Jadwal'],
+              ['Latihan Unit Test Vitest Policy Matrix', 'IF302 — Rekayasa Perangkat Lunak • Tenggat: 28 Des 2026, 23:59 WIB', 'Belum Dikerjakan', 'neutral', 'Detail']
+            ]
+          },
+          {
+            id: 'mhs_tasks',
+            title: 'Daftar, Form & Riwayat Tugas',
+            routes: ['/mahasiswa/tasks', '/mahasiswa/tasks/personal/create', '/mahasiswa/tasks/personal/[id]', '/mahasiswa/tasks/personal/[id]/edit', '/mahasiswa/task-history'],
+            mobileTab: 'Tugas',
+            cta: '+ Buat Tugas Pribadi',
+            secondaryCta: 'Riwayat Arsip (11)',
+            kpis: [['Total Tugas Aktif', '7', '3 Akademik • 4 Pribadi'], ['Sedang Dikerjakan', '3', 'Optimistic lock row_version'], ['Riwayat & Arsip', '11', 'Soft-archive aman']],
+            sectionTitle: 'Manajemen Tugas Pribadi & Tugas Akademik (Filter + Pencarian)',
+            rows: [
+              ['[Pribadi] Rangkuman Bab 4 Normalisasi 3NF & ERD', 'IF204 • Prioritas Tinggi • 16 Des 2026, 20:00 WIB • row_version: v2', 'Sedang Dikerjakan', 'warning', 'Edit / Arsip'],
+              ['[Pribadi] Latihan Unit Test Vitest Policy Matrix', 'IF302 • Prioritas Sedang • 28 Des 2026, 23:59 WIB • row_version: v1', 'Belum Dikerjakan', 'neutral', 'Edit / Arsip'],
+              ['[Akademik] Implementasi Modul Integrasi REST API', 'IF302 • Definisi Dosen (Read-Only) • 15 Des 2026, 23:59 WIB', 'Sedang Dikerjakan', 'primary', 'Update Progres'],
+              ['[Riwayat] Review Slide Presentasi Kelompok', 'Umum • Diarsipkan pada 10 Des 2026 • Tersimpan permanen', 'Selesai', 'success', 'Lihat Riwayat']
+            ]
+          },
+          {
+            id: 'mhs_academic_progress',
+            title: 'Detail & Progres Tugas Akademik',
+            routes: ['/mahasiswa/academic-tasks/[id]'],
+            mobileTab: 'Tugas',
+            cta: 'Simpan Status Progres',
+            kpis: [['Mata Kuliah', 'IF302', 'Rekayasa Perangkat Lunak'], ['Status Tugas', 'Terbuka', 'Menerima update progres'], ['Versi Data', 'v3', 'Guard 409 Conflict aktif']],
+            sectionTitle: 'Instruksi Dosen (Read-Only) & Pembaruan Progres Mahasiswa',
+            rows: [
+              ['Definisi & Instruksi Tugas Akademik', 'Bangun integrasi API kalender libur nasional dengan cache Redis 24 jam dan pengujian 4 skenario.', 'Terbuka', 'success', 'Baca Instruksi'],
+              ['Status Progres Anda Saat Ini', 'Pilihan: Belum Dikerjakan -> Sedang Dikerjakan -> Selesai (dikunci otomatis saat tugas ditutup dosen).', 'Sedang Dikerjakan', 'primary', 'Ubah ke Selesai'],
+              ['Jejak Pembaruan Terakhir', 'Diperbarui oleh: Rizky Pratama (Mahasiswa) pada 13 Des 2026, 20:15 WIB', 'Tercatat', 'neutral', 'Riwayat']
+            ]
+          },
+          {
+            id: 'mhs_planner',
+            title: 'Study Planner & Sistem Pakar',
+            routes: ['/mahasiswa/study-planner'],
+            mobileTab: 'Planner',
+            cta: 'Sinkronkan Libur ID',
+            kpis: [['Tugas Dianalisis', '7', 'Aktif belum selesai'], ['Kritis / Tinggi', '3', 'Skor pakar >= 70'], ['Bentrok Libur / Weekend', '1', '25 Des — Natal'], ['Sumber Kalender', 'CACHE', 'Nager.Date + Redis 24j']],
+            sectionTitle: 'Rekomendasi Prioritas Sistem Pakar (Forward-Chaining R1–R6)',
+            sideRailTitle: 'Libur Nasional (14 Hari)',
+            sideRailItems: [
+              ['25 Des 2026 • Nasional', 'Hari Raya Natal (Christmas Day)', '1 tugas akademik bentrok'],
+              ['01 Jan 2027 • Nasional', 'Tahun Baru Masehi', '0 bentrok tenggat']
+            ],
+            rows: [
+              ['Implementasi Modul REST API & Sistem Pakar (IF302)', 'Saran mulai: Hari Ini (90 menit) • Aturan aktif: R1 (+45), R3 (+15), R4 (+20), R6 (+8)', 'KRITIS (88/100)', 'danger', 'Jadwalkan Belajar'],
+              ['Laporan Pengujian Aksesibilitas WCAG 2.2 AA (IF305)', 'Saran mulai: 23 Des 2026 Pra-Libur (60 menit) • Aturan aktif: R2 (+30), R3 (+15), R5 (+12)', 'TINGGI (74/100)', 'warning', 'Jadwalkan Belajar'],
+              ['Rangkuman Bab 4 Normalisasi 3NF & ERD (IF204)', 'Saran mulai: Besok 16:00 WIB (60 menit) • Aturan aktif: R2 (+30), R4 (+14), R6 (+8)', 'SEDANG (52/100)', 'primary', 'Jadwalkan Belajar']
+            ]
+          },
+          {
+            id: 'mhs_study',
+            title: 'Aktivitas Belajar & Riwayat',
+            routes: ['/mahasiswa/study-activities', '/mahasiswa/study-activities/create', '/mahasiswa/study-activities/[id]', '/mahasiswa/study-activities/[id]/edit', '/mahasiswa/study-history'],
+            mobileTab: 'Planner',
+            cta: '+ Tambah Aktivitas Belajar',
+            secondaryCta: 'Riwayat Belajar',
+            kpis: [['Direncanakan', '2', 'Pengingat H-60m aktif'], ['Sedang Berlangsung', '1', '90 menit fokus'], ['Total Selesai', '9', 'Tersimpan privat']],
+            sectionTitle: 'Jadwal & Catatan Aktivitas Belajar Pribadi (100% Privat Mahasiswa)',
+            rows: [
+              ['Sesi Fokus: Integrasi REST API & Cache Redis', 'IF302 • Mulai: 13 Des 2026, 19:30 WIB • Durasi: 90 menit', 'Direncanakan', 'info', 'Edit / Mulai'],
+              ['Review Normalisasi 3NF & Kamus Data SQL', 'IF204 • Mulai: 14 Des 2026, 16:00 WIB • Durasi: 60 menit', 'Direncanakan', 'info', 'Edit / Arsip'],
+              ['Latihan Mandiri Playwright Accessibility Test', 'IF305 • Mulai: 12 Des 2026, 20:00 WIB • Durasi: 45 menit', 'Selesai', 'success', 'Lihat Detail']
+            ]
+          },
+          {
+            id: 'mhs_courses',
+            title: 'Mata Kuliah Terdaftar',
+            routes: ['/mahasiswa/courses', '/mahasiswa/courses/[id]'],
+            mobileTab: 'Akun',
+            cta: 'Lihat Tugas MK',
+            kpis: [['Mata Kuliah Aktif', '6', 'Status KRS: Terdaftar'], ['Periode Akademik', '2026/2027', 'Semester Ganjil'], ['Tugas MK Terbuka', '3', 'Tersinkron otomatis']],
+            sectionTitle: 'Daftar Mata Kuliah dengan Enrollment Terdaftar',
+            rows: [
+              ['IF302 — Rekayasa Perangkat Lunak', 'Dosen Pengampu: Dr. Budi Santoso, M.Kom. • 2 Tugas Akademik Terbuka', 'Terdaftar', 'success', 'Detail MK'],
+              ['IF204 — Sistem Basis Data', 'Dosen Pengampu: Ir. Siti Rahmawati, M.T. • 0 Tugas Terbuka', 'Terdaftar', 'success', 'Detail MK'],
+              ['IF305 — Interaksi Manusia & Komputer', 'Dosen Pengampu: Dr. Budi Santoso, M.Kom. • 1 Tugas Akademik Terbuka', 'Terdaftar', 'success', 'Detail MK']
+            ]
+          }
+        ]
+      },
+      guru_dosen: {
+        label: '3. Guru / Dosen (9 Routes)',
+        roleCode: 'guru_dosen',
+        userName: 'Dr. Budi Santoso, M.Kom.',
+        roleBadge: 'Guru / Dosen',
+        screens: [
+          {
+            id: 'dsn_dashboard',
+            title: 'Dashboard Guru / Dosen',
+            routes: ['/guru-dosen/dashboard'],
+            mobileTab: 'Beranda',
+            cta: '+ Buat Tugas Akademik',
+            secondaryCta: 'Notifikasi (1)',
+            kpis: [['Mata Kuliah Diampu', '2', 'Mata kuliah aktif'], ['Tugas Akademik Terbuka', '3', 'Masih menerima progres'], ['Progres Belum Selesai', '18', 'Dari seluruh mahasiswa terdaftar']],
+            sectionTitle: 'Tugas Akademik Terbaru pada Mata Kuliah yang Diampu',
+            rows: [
+              ['Implementasi Modul Integrasi REST API & Sistem Pakar', 'IF302 — Rekayasa Perangkat Lunak • Deadline: 15 Des 2026, 23:59 WIB', 'Terbuka (24 Mhs)', 'success', 'Pantau Progres'],
+              ['Laporan Pengujian Aksesibilitas WCAG 2.2 AA', 'IF305 — Interaksi Manusia & Komputer • Deadline: 25 Des 2026, 18:00 WIB', 'Terbuka (28 Mhs)', 'success', 'Pantau Progres'],
+              ['Studi Kasus Audit Arsitektur Legacy ke Modular Monolith', 'IF302 — Rekayasa Perangkat Lunak • Deadline: 01 Des 2026, 23:59 WIB', 'Ditutup', 'neutral', 'Rekap & Koreksi']
+            ]
+          },
+          {
+            id: 'dsn_courses',
+            title: 'Mata Kuliah Diampu & Rekap',
+            routes: ['/guru-dosen/courses', '/guru-dosen/courses/[id]', '/guru-dosen/courses/[id]/progress'],
+            mobileTab: 'Tugas',
+            cta: 'Simpan Nama MK',
+            kpis: [['MK Diampu Aktif', '2', 'Semester Ganjil 2026/2027'], ['Mahasiswa Terdaftar', '52', 'Status KRS Terdaftar'], ['Rata-rata Selesai', '76%', 'Berdasarkan status progres']],
+            sectionTitle: 'Kelola Nama Mata Kuliah Diampu & Rekap Penyelesaian per MK',
+            rows: [
+              ['IF302 — Rekayasa Perangkat Lunak', '24 Mahasiswa Terdaftar • 2 Tugas Terbuka, 1 Ditutup • row_version: v2', '79% Selesai', 'primary', 'Rekap Progres MK'],
+              ['IF305 — Interaksi Manusia & Komputer', '28 Mahasiswa Terdaftar • 1 Tugas Terbuka • row_version: v1', '72% Selesai', 'primary', 'Edit Nama / Rekap']
+            ]
+          },
+          {
+            id: 'dsn_tasks',
+            title: 'Kelola & Distribusi Tugas Akademik',
+            routes: ['/guru-dosen/academic-tasks', '/guru-dosen/academic-tasks/create', '/guru-dosen/academic-tasks/[id]', '/guru-dosen/academic-tasks/[id]/edit'],
+            mobileTab: 'Planner',
+            cta: '+ Distribusikan Tugas Baru',
+            secondaryCta: 'Tutup Tugas',
+            kpis: [['Distribusi Idempotent', 'Aktif', 'createMany skipDuplicates'], ['Notifikasi Otomatis', 'BullMQ', 'Terkirim ke mahasiswa eligible'], ['Post-Close Lock', 'Aktif', 'Blokir mutasi mahasiswa']],
+            sectionTitle: 'Definisi Tugas Akademik, Pembaruan & Penutupan Distribusi',
+            rows: [
+              ['Implementasi Modul Integrasi REST API & Sistem Pakar', 'IF302 • Prioritas Tinggi • 24/24 progres terdistribusi • Belum ditutup', 'Terbuka', 'success', 'Edit / Tutup'],
+              ['Laporan Pengujian Aksesibilitas WCAG 2.2 AA', 'IF305 • Prioritas Sedang • 28/28 progres terdistribusi • Belum ditutup', 'Terbuka', 'success', 'Edit / Tutup'],
+              ['Studi Kasus Audit Arsitektur Legacy', 'IF302 • Tugas ditutup: pendaftaran terlambat tidak menerima progres baru', 'Ditutup', 'neutral', 'Detail']
+            ]
+          },
+          {
+            id: 'dsn_progress',
+            title: 'Monitoring & Koreksi Progres',
+            routes: ['/guru-dosen/academic-tasks/[id]/progress'],
+            mobileTab: 'Akun',
+            cta: 'Simpan Koreksi Dosen',
+            kpis: [['Selesai', '14 Mhs', '58% kelas IF302'], ['Sedang Dikerjakan', '7 Mhs', '29% kelas IF302'], ['Belum Dikerjakan', '3 Mhs', '13% kelas IF302']],
+            sectionTitle: 'Monitoring & Koreksi Progres Mahasiswa (Mencatat id_user_diubah_oleh)',
+            rows: [
+              ['230101042 — Rizky Pratama', 'Diubah terakhir oleh: Mahasiswa (13 Des 2026, 20:15 WIB) • row_version: v3', 'Sedang Dikerjakan', 'warning', 'Koreksi Status'],
+              ['230101019 — Nadya Kusuma', 'Diubah terakhir oleh: Mahasiswa (13 Des 2026, 18:40 WIB) • row_version: v2', 'Selesai', 'success', 'Koreksi Status'],
+              ['230101055 — Dimas Saputra', 'Diubah terakhir oleh: Dr. Budi Santoso (Dosen) • Koreksi pasca-penutupan diizinkan', 'Belum Dikerjakan', 'danger', 'Koreksi Status']
+            ]
+          }
+        ]
+      },
+      admin: {
+        label: '4. Administrator (10 Routes)',
+        roleCode: 'admin',
+        userName: 'Admin Akademik Utama',
+        roleBadge: 'Admin',
+        screens: [
+          {
+            id: 'adm_dashboard',
+            title: 'Dashboard Administrator',
+            routes: ['/admin/dashboard'],
+            mobileTab: 'Beranda',
+            cta: 'Kelola Enrollment',
+            secondaryCta: 'Monitoring Akademik',
+            kpis: [['Mahasiswa Aktif', '148', 'Tidak diarsipkan'], ['Guru / Dosen Aktif', '16', 'Tidak diarsipkan'], ['Mata Kuliah Aktif', '24', 'Semester berjalan'], ['Enrollment Terdaftar', '612', 'Seluruh periode']],
+            sectionTitle: 'Tugas Akademik Terbuka Terbaru (Privasi Data Personal Terjaga)',
+            rows: [
+              ['Implementasi Modul Integrasi REST API & Sistem Pakar', 'IF302 — Rekayasa Perangkat Lunak • Prioritas Tinggi • 15 Des 2026', 'Monitoring Read-Only', 'info', 'Lihat Detail'],
+              ['Laporan Pengujian Aksesibilitas WCAG 2.2 AA', 'IF305 — Interaksi Manusia & Komputer • Prioritas Sedang • 25 Des 2026', 'Monitoring Read-Only', 'info', 'Lihat Detail'],
+              ['Catatan Tata Kelola Privasi (REC-12 & PG-07)', 'Tugas pribadi & aktivitas belajar mahasiswa tidak pernah diekspos ke layar Admin.', 'Terlindungi', 'success', 'Audit Policy']
+            ]
+          },
+          {
+            id: 'adm_accounts',
+            title: 'Kelola Akun Mahasiswa & Dosen',
+            routes: ['/admin/students', '/admin/students/[id]', '/admin/lecturers', '/admin/lecturers/[id]'],
+            mobileTab: 'Tugas',
+            cta: '+ Buat Akun Dosen',
+            secondaryCta: 'Filter Diarsipkan',
+            kpis: [['Mahasiswa Aktif / Arsip', '148 / 6', 'Soft-archive + nonaktif sesi'], ['Dosen Aktif / Arsip', '16 / 1', 'Cek MK aktif sebelum arsip'], ['Temp Password', 'TTL 72 Jam', 'Wajib ganti saat login pertama']],
+            sectionTitle: 'Manajemen Profil, Temporary Password 1x Tampil, Arsip & Pemulihan Akun',
+            rows: [
+              ['[Mahasiswa] Rizky Pratama (NPM 230101042)', 'Username: rizky.pratama • Sesi aktif • Hanya nama_lengkap yang dapat diedit', 'Aktif', 'success', 'Temp Pass / Arsip'],
+              ['[Dosen] Dr. Budi Santoso (NIP 198403122010121002)', 'Mengampu 2 MK aktif (arsip ditolak 422 selama masih ada MK non-arsip)', 'Aktif (2 MK)', 'primary', 'Detail / Temp Pass'],
+              ['[Mahasiswa] Hendra Wijaya (NPM 220101088)', 'Diarsipkan 20 Nov 2026 • Restore tidak mem-backfill progres tugas yang terlewat', 'Diarsipkan', 'neutral', 'Pulihkan Akun']
+            ]
+          },
+          {
+            id: 'adm_courses_enrollments',
+            title: 'Master Mata Kuliah & Enrollment KRS',
+            routes: ['/admin/courses', '/admin/courses/[id]/edit', '/admin/enrollments'],
+            mobileTab: 'Planner',
+            cta: '+ Tambah Enrollment',
+            secondaryCta: '+ Buat Mata Kuliah',
+            kpis: [['Master Mata Kuliah', '24 Aktif', '1 Dosen pengampu / MK'], ['Enrollment Terdaftar', '612 Baris', 'Unique periode M:N'], ['Late Enrollment', 'Otomatis', 'Distribusi tugas terbuka']],
+            sectionTitle: 'Administrasi Mata Kuliah & Siklus Hidup Enrollment (Terdaftar / Selesai / Dibatalkan)',
+            rows: [
+              ['[Mata Kuliah] IF302 — Rekayasa Perangkat Lunak', 'Pengampu: Dr. Budi Santoso • row_version: v2 • Soft-archive didukung', 'MK Aktif', 'primary', 'Edit MK'],
+              ['[Enrollment] Rizky Pratama -> IF302 (2026/2027 Ganjil)', 'Terdaftar sejak 02 Sep 2026 • Otomatis menerima seluruh tugas akademik terbuka', 'Terdaftar', 'success', 'Ubah Status'],
+              ['[Re-Enrollment] Nadya Kusuma -> IF204 (2026/2027 Ganjil)', 'Reaktivasi periode sama mempertahankan tanggal_daftar asli & riwayat progres', 'Selesai -> Terdaftar', 'info', 'Kelola']
+            ]
+          },
+          {
+            id: 'adm_monitoring',
+            title: 'Monitoring Akademik Read-Only',
+            routes: ['/admin/academic-monitoring', '/admin/academic-monitoring/tasks/[id]'],
+            mobileTab: 'Akun',
+            cta: 'Ekspor / Filter MK',
+            kpis: [['Total Tugas Akademik', '19', 'Terbuka & Ditutup'], ['Akses Mutasi Admin', '0 (Diblokir)', '403 Forbidden di Policy'], ['Isolasi Data Privat', '100%', 'Tanpa join tugas personal']],
+            sectionTitle: 'Audit Definisi Tugas Akademik & Progres Kelas (Strict Read-Only)',
+            rows: [
+              ['IF302 • Implementasi Modul REST API & Sistem Pakar', '24 Mahasiswa: 14 Selesai, 7 Sedang Dikerjakan, 3 Belum Dikerjakan', 'Terbuka', 'success', 'Lihat Detail Read-Only'],
+              ['IF305 • Laporan Pengujian Aksesibilitas WCAG 2.2 AA', '28 Mahasiswa: 9 Selesai, 12 Sedang Dikerjakan, 7 Belum Dikerjakan', 'Terbuka', 'success', 'Lihat Detail Read-Only'],
+              ['IF302 • Studi Kasus Audit Arsitektur Legacy', '24 Mahasiswa: 24 Selesai • Ditutup oleh dosen pengampu', 'Ditutup', 'neutral', 'Lihat Detail Read-Only']
+            ]
+          }
+        ]
+      }
+    };
+
+    const NAV_BY_ROLE = {
+      mahasiswa: ['Dashboard', 'Daftar Tugas', 'Planner & Pakar', 'Aktivitas Belajar', 'Mata Kuliah', 'Notifikasi', 'Akun & Tema'],
+      guru_dosen: ['Dashboard', 'Mata Kuliah Saya', 'Tugas Akademik', 'Monitoring Progres', 'Notifikasi', 'Akun & Tema'],
+      admin: ['Dashboard', 'Mahasiswa', 'Guru / Dosen', 'Mata Kuliah', 'Enrollment', 'Monitoring Akademik', 'Akun & Tema']
+    };
+
+    const MOBILE_TABS_BY_ROLE = {
+      mahasiswa: [['Beranda', '⌂'], ['Tugas', '☑'], ['Planner', '📅'], ['Akun', '👤']],
+      guru_dosen: [['Beranda', '⌂'], ['Tugas', '📚'], ['Planner', '📋'], ['Akun', '✓']],
+      admin: [['Beranda', '⌂'], ['Tugas', '👥'], ['Planner', '🗂'], ['Akun', '📊']]
+    };
+
+    const state = {
+      roleGroup: 'mahasiswa',
+      screenId: 'mhs_dashboard',
+      platform: 'both', // 'both' | 'web' | 'android'
+      scheme: 'light',  // 'light' | 'dark' | 'wireframe'
+      mobileDrawerOpen: false
+    };
+
+    function currentRoleObj() {
+      return CATALOG[state.roleGroup];
+    }
+
+    function currentScreenObj() {
+      const r = currentRoleObj();
+      return r.screens.find((s) => s.id === state.screenId) || r.screens[0];
+    }
+
+    function setPlatform(p) { state.platform = p; render(); }
+    function setScheme(s) { state.scheme = s; render(); }
+    function selectRole(rk) {
+      state.roleGroup = rk;
+      state.screenId = CATALOG[rk].screens[0].id;
+      state.mobileDrawerOpen = false;
+      render();
+    }
+    function selectScreen(sid) {
+      state.screenId = sid;
+      state.mobileDrawerOpen = false;
+      render();
+    }
+
+    function pillCss(t, role) {
+      if (role === 'primary') return `background:${t.primaryFill};color:${t.onPrimary};`;
+      if (role === 'success') return `background:${t.success};color:#FFFFFF;`;
+      if (role === 'warning') return `background:${t.warning};color:#FFFFFF;`;
+      if (role === 'danger') return `background:${t.danger};color:#FFFFFF;`;
+      if (role === 'info') return `background:${t.info};color:#FFFFFF;`;
+      return `background:${t.neutralBg};color:${t.neutralText};border:1px solid ${t.border};`;
+    }
+
+    function renderGuestContentWeb(t, scr) {
+      return `
+        <div style="min-height:560px;display:flex;align-items:center;justify-content:center;padding:32px;background:${t.appBg};">
+          <div style="width:100%;max-width:${scr.formFields ? '440px' : '780px'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+              <div style="font-size:17px;font-weight:700;color:${t.textPrimary};">☑ Manajemen Tugas Mahasiswa</div>
+              <button type="button" onclick="setScheme('${state.scheme === 'dark' ? 'light' : 'dark'}')" style="width:36px;height:36px;border-radius:8px;border:1px solid ${t.border};background:${t.surface};color:${t.textPrimary};cursor:pointer;">
+                ${state.scheme === 'dark' ? '☀' : '☾'}
+              </button>
+            </div>
+            <div style="background:${t.surface};border:1px solid ${t.border};border-radius:12px;padding:24px;">
+              <div style="font-size:22px;font-weight:700;color:${t.textPrimary};margin-bottom:4px;">${scr.title}</div>
+              <div style="font-size:13px;color:${t.textSecondary};margin-bottom:18px;">${scr.note || scr.sectionTitle}</div>
+
+              ${scr.formFields ? `
+                <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">
+                  ${scr.formFields.map(([lbl, val]) => `
+                    <div>
+                      <div style="font-size:12px;font-weight:600;color:${t.textPrimary};margin-bottom:4px;">${lbl} *</div>
+                      <div style="padding:9px 12px;border-radius:8px;border:1px solid ${t.border};background:${t.appBg};color:${t.textPrimary};font-size:13px;">${val}</div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <button type="button" onclick="selectRole('mahasiswa')" style="width:100%;padding:10px 14px;border-radius:8px;border:none;background:${t.primaryFill};color:${t.onPrimary};font-weight:600;font-size:13px;cursor:pointer;">${scr.cta}</button>
+                  <button type="button" onclick="selectScreen('${scr.id === 'login' ? 'register' : 'login'}')" style="width:100%;padding:8px 14px;border-radius:8px;border:1px solid ${t.border};background:transparent;color:${t.primary};font-weight:600;font-size:12px;cursor:pointer;">${scr.secondaryCta}</button>
+                </div>
+              ` : `
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;">
+                  ${scr.kpis.map(([l, v, h]) => `
+                    <div style="padding:12px;border-radius:10px;background:${t.appBg};border:1px solid ${t.border};">
+                      <div style="font-size:12px;color:${t.textSecondary};">${l}</div>
+                      <div style="font-size:18px;font-weight:700;color:${t.textPrimary};margin:2px 0;">${v}</div>
+                      <div style="font-size:12px;color:${t.textSecondary};">${h}</div>
+                    </div>
+                  `).join('')}
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+                  ${scr.rows.map(([ttl, sub, bdg, role]) => `
+                    <div style="padding:10px 12px;border-radius:8px;border:1px solid ${t.border};display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                      <div>
+                        <div style="font-size:13px;font-weight:700;color:${t.textPrimary};">${ttl}</div>
+                        <div style="font-size:12px;color:${t.textSecondary};">${sub}</div>
+                      </div>
+                      <span style="${pillCss(t, role)}font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap;">${bdg}</span>
+                    </div>
+                  `).join('')}
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button type="button" onclick="selectScreen('login')" style="padding:9px 16px;border-radius:8px;border:none;background:${t.primaryFill};color:${t.onPrimary};font-size:13px;font-weight:600;cursor:pointer;">Masuk</button>
+                  <button type="button" onclick="selectScreen('register')" style="padding:9px 16px;border-radius:8px;border:1px solid ${t.primary};background:transparent;color:${t.primary};font-size:13px;font-weight:600;cursor:pointer;">Daftar Mahasiswa</button>
+                </div>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWebMockup() {
+      const t = TOKENS[state.scheme];
+      const roleObj = currentRoleObj();
+      const scr = currentScreenObj();
+
+      if (scr.isGuest) {
+        return `
+          <div class="space-y-2 flex-1 min-w-[780px] max-w-[1040px]">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)]">Web Desktop Viewport (1280px Scaled) • ${t.label} • GuestLayout</div>
+            <div style="border:1.5px solid ${t.border};border-radius:14px;overflow:hidden;box-shadow:0 10px 28px rgba(15,23,42,0.12);">
+              ${renderGuestContentWeb(t, scr)}
+            </div>
+          </div>
+        `;
+      }
+
+      const navList = NAV_BY_ROLE[roleObj.roleCode];
+      return `
+        <div class="space-y-2 flex-1 min-w-[820px] max-w-[1120px]">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)]">Web Desktop Viewport (1280px) • ${t.label} • AppShell (${roleObj.roleBadge})</div>
+          <div style="background:${t.appBg};border:1.5px solid ${t.border};border-radius:14px;overflow:hidden;display:flex;min-height:620px;box-shadow:0 10px 28px rgba(15,23,42,0.12);">
+            <!-- Sidebar (228px compact representation of 264px) -->
+            <aside style="width:224px;background:${t.surface};border-right:1px solid ${t.border};padding:18px 14px;display:flex;flex-direction:column;gap:6px;flex-shrink:0;">
+              <div style="font-size:16px;font-weight:700;color:${t.textPrimary};padding:4px 8px 12px 8px;display:flex;align-items:center;gap:8px;">
+                <span style="color:${t.primary};">☑</span><span>Manajemen Tugas</span>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:${t.textSecondary};padding:0 8px;text-transform:uppercase;letter-spacing:0.05em;">Menu ${roleObj.roleBadge}</div>
+              ${roleObj.screens.map((sItem) => {
+                const act = sItem.id === scr.id;
+                return `
+                  <button type="button" onclick="selectScreen('${sItem.id}')" style="text-align:left;padding:8px 10px;border-radius:8px;border:none;background:${act ? t.surfaceMuted : 'transparent'};color:${act ? t.primary : t.textSecondary};font-weight:${act ? '700' : '500'};font-size:13px;cursor:pointer;">
+                    ${sItem.title}
+                  </button>
+                `;
+              }).join('')}
+              <div style="margin-top:auto;padding-top:12px;border-top:1px solid ${t.border};display:flex;flex-direction:column;gap:4px;">
+                <button type="button" onclick="selectRole('guest_shared'); selectScreen('notifications');" style="text-align:left;padding:7px 10px;border-radius:8px;border:none;background:transparent;color:${t.textSecondary};font-size:12px;cursor:pointer;">🔔 Notifikasi</button>
+                <button type="button" onclick="selectRole('guest_shared'); selectScreen('account_theme');" style="text-align:left;padding:7px 10px;border-radius:8px;border:none;background:transparent;color:${t.textSecondary};font-size:12px;cursor:pointer;">⚙ Akun &amp; Tema</button>
+              </div>
+            </aside>
+
+            <!-- Main Area -->
+            <div style="flex:1;display:flex;flex-direction:column;min-width:0;">
+              <!-- Header -->
+              <header style="height:58px;background:${t.surface};border-bottom:1px solid ${t.border};padding:0 22px;display:flex;align-items:center;justify-content:space-between;">
+                <div style="font-size:18px;font-weight:700;color:${t.textPrimary};">${scr.title}</div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="${pillCss(t, 'neutral')}font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;">${roleObj.roleBadge}</span>
+                  <span style="font-size:12px;color:${t.textSecondary};">${roleObj.userName}</span>
+                  <button type="button" onclick="setScheme('${state.scheme === 'dark' ? 'light' : 'dark'}')" title="Toggle Tema" style="width:34px;height:34px;border-radius:8px;border:1px solid ${t.border};background:${t.surfaceMuted};color:${t.textPrimary};cursor:pointer;">
+                    ${state.scheme === 'dark' ? '☀' : '☾'}
+                  </button>
+                </div>
+              </header>
+
+              <!-- Content Body -->
+              <div style="padding:20px 22px;display:flex;flex-direction:column;gap:16px;">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+                  <div style="font-size:13px;color:${t.textSecondary};">Rute tercakup: <strong style="color:${t.textPrimary};">${scr.routes.join(' • ')}</strong></div>
+                  <div style="display:flex;gap:8px;">
+                    ${scr.secondaryCta ? `<span style="padding:7px 12px;border-radius:8px;border:1px solid ${t.border};background:${t.surface};color:${t.textSecondary};font-size:12px;font-weight:600;">${scr.secondaryCta}</span>` : ''}
+                    <span style="padding:7px 14px;border-radius:8px;background:${t.primaryFill};color:${t.onPrimary};font-size:12px;font-weight:600;">${scr.cta}</span>
+                  </div>
+                </div>
+
+                <!-- KPI Summary Grid -->
+                <div style="display:grid;grid-template-columns:repeat(${scr.kpis.length},minmax(0,1fr));gap:12px;">
+                  ${scr.kpis.map(([lbl, val, hint]) => `
+                    <div style="background:${t.surface};border:1px solid ${t.border};border-radius:12px;padding:14px;">
+                      <div style="font-size:12px;color:${t.textSecondary};">${lbl}</div>
+                      <div style="font-size:24px;font-weight:700;color:${t.textPrimary};margin:4px 0;">${val}</div>
+                      <div style="font-size:12px;color:${t.textSecondary};">${hint}</div>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <!-- Main Workspace (with optional right rail) -->
+                <div style="display:grid;grid-template-columns:${scr.sideRailItems ? '2fr 1fr' : '1fr'};gap:14px;align-items:start;">
+                  <div style="background:${t.surface};border:1px solid ${t.border};border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+                    <div style="font-size:15px;font-weight:700;color:${t.textPrimary};">${scr.sectionTitle}</div>
+                    ${scr.rows.map(([ttl, sub, bdg, role, act]) => `
+                      <div style="background:${t.appBg};border:1px solid ${t.border};border-radius:10px;padding:11px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                        <div style="min-width:0;">
+                          <div style="font-size:13px;font-weight:700;color:${t.textPrimary};">${ttl}</div>
+                          <div style="font-size:12px;color:${t.textSecondary};margin-top:2px;">${sub}</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                          <span style="${pillCss(t, role)}font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;">${bdg}</span>
+                          <span style="padding:5px 10px;border-radius:7px;border:1px solid ${t.primary};color:${t.primary};font-size:12px;font-weight:600;">${act}</span>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  ${scr.sideRailItems ? `
+                    <div style="background:${t.surface};border:1px solid ${t.border};border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+                      <div style="font-size:15px;font-weight:700;color:${t.textPrimary};">${scr.sideRailTitle}</div>
+                      ${scr.sideRailItems.map(([top, mid, bot]) => `
+                        <div style="background:${t.surfaceMuted};border-radius:10px;padding:10px 12px;">
+                          <div style="font-size:12px;font-weight:700;color:${t.primary};">${top}</div>
+                          <div style="font-size:13px;font-weight:600;color:${t.textPrimary};margin:2px 0;">${mid}</div>
+                          <div style="font-size:12px;color:${t.textSecondary};">${bot}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAndroidMockup() {
+      const t = TOKENS[state.scheme];
+      const roleObj = currentRoleObj();
+      const scr = currentScreenObj();
+      const mobileTabs = MOBILE_TABS_BY_ROLE[roleObj.roleCode] || MOBILE_TABS_BY_ROLE.mahasiswa;
+
+      return `
+        <div class="space-y-2 flex-shrink-0">
+          <div class="text-xs font-semibold text-[var(--muted-foreground)] text-center">Android Mobile (360×800dp) • ${t.label}</div>
+          <div style="width:360px;height:800px;background:${t.appBg};border:2px solid ${t.border};border-radius:28px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 12px 32px rgba(15,23,42,0.18);">
+            <!-- Upper -->
+            <div style="display:flex;flex-direction:column;min-height:0;flex:1;">
+              <!-- Status Bar -->
+              <div style="height:28px;padding:0 16px;background:${t.surface};display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:${t.textPrimary};flex-shrink:0;">
+                <span>09:41</span>
+                <span style="color:${t.textSecondary};">5G • Wi-Fi • 98%</span>
+              </div>
+
+              <!-- Top App Bar -->
+              <div style="height:54px;padding:0 12px;background:${t.surface};border-bottom:1px solid ${t.border};display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                  ${!scr.isGuest ? `<button type="button" onclick="state.mobileDrawerOpen=!state.mobileDrawerOpen;render();" style="width:34px;height:34px;border:none;background:transparent;color:${t.textPrimary};font-size:17px;cursor:pointer;">☰</button>` : `<span style="color:${t.primary};font-weight:700;">☑</span>`}
+                  <span style="font-size:15px;font-weight:700;color:${t.textPrimary};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${scr.title}</span>
+                </div>
+                <button type="button" onclick="setScheme('${state.scheme === 'dark' ? 'light' : 'dark'}')" style="width:32px;height:32px;border-radius:8px;border:1px solid ${t.border};background:${t.surfaceMuted};color:${t.textPrimary};font-size:13px;cursor:pointer;">
+                  ${state.scheme === 'dark' ? '☀' : '☾'}
+                </button>
+              </div>
+
+              <!-- Mobile Scroll Body -->
+              <div style="padding:12px 14px 68px 14px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;">
+                ${scr.formFields ? `
+                  <div style="background:${t.surface};border:1px solid ${t.border};border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+                    <div style="font-size:12px;color:${t.textSecondary};">${scr.note}</div>
+                    ${scr.formFields.map(([lbl, val]) => `
+                      <div>
+                        <div style="font-size:12px;font-weight:600;color:${t.textPrimary};margin-bottom:3px;">${lbl} *</div>
+                        <div style="padding:8px 10px;border-radius:8px;border:1px solid ${t.border};background:${t.appBg};color:${t.textPrimary};font-size:13px;">${val}</div>
+                      </div>
+                    `).join('')}
+                    <button type="button" onclick="selectRole('mahasiswa')" style="margin-top:4px;padding:10px;border-radius:10px;border:none;background:${t.primaryFill};color:${t.onPrimary};font-weight:600;font-size:13px;cursor:pointer;">${scr.cta}</button>
+                    <button type="button" onclick="selectScreen('${scr.id === 'login' ? 'register' : 'login'}')" style="padding:8px;border-radius:10px;border:1px solid ${t.border};background:transparent;color:${t.primary};font-weight:600;font-size:12px;cursor:pointer;">${scr.secondaryCta}</button>
+                  </div>
+                ` : `
+                  <!-- 2-Column Mobile KPI Grid -->
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                    ${scr.kpis.map(([lbl, val, hint]) => `
+                      <div style="background:${t.surface};border:1px solid ${t.border};border-radius:12px;padding:10px;">
+                        <div style="font-size:12px;color:${t.textSecondary};">${lbl}</div>
+                        <div style="font-size:18px;font-weight:700;color:${t.textPrimary};margin:2px 0;">${val}</div>
+                        <div style="font-size:12px;color:${t.textSecondary};">${hint}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  ${scr.sideRailItems ? `
+                    <div style="background:${t.surfaceMuted};border:1px solid ${t.border};border-radius:10px;padding:9px 11px;">
+                      <div style="font-size:12px;font-weight:700;color:${t.primary};">${scr.sideRailTitle}</div>
+                      <div style="font-size:12px;font-weight:600;color:${t.textPrimary};margin-top:2px;">${scr.sideRailItems[0][1]}</div>
+                      <div style="font-size:12px;color:${t.textSecondary};">${scr.sideRailItems[0][0]} • ${scr.sideRailItems[0][2]}</div>
+                    </div>
+                  ` : ''}
+
+                  <div style="font-size:13px;font-weight:700;color:${t.textPrimary};">${scr.sectionTitle}</div>
+
+                  ${scr.rows.map(([ttl, sub, bdg, role, act]) => `
+                    <div style="background:${t.surface};border:1px solid ${t.border};border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                        <span style="${pillCss(t, role)}font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;">${bdg}</span>
+                        <span style="font-size:12px;font-weight:600;color:${t.primary};">${act} ›</span>
+                      </div>
+                      <div style="font-size:13px;font-weight:600;color:${t.textPrimary};line-height:1.35;">${ttl}</div>
+                      <div style="font-size:12px;color:${t.textSecondary};line-height:1.35;">${sub}</div>
+                    </div>
+                  `).join('')}
+                `}
+              </div>
+            </div>
+
+            ${!scr.isGuest ? `
+              <!-- Extended FAB -->
+              <div style="position:absolute;right:14px;bottom:86px;background:${t.primaryFill};color:${t.onPrimary};border-radius:14px;padding:9px 14px;font-size:12px;font-weight:600;box-shadow:0 6px 14px rgba(37,99,235,0.32);">
+                ${scr.cta}
+              </div>
+            ` : ''}
+
+            ${state.mobileDrawerOpen ? `
+              <div onclick="state.mobileDrawerOpen=false;render();" style="position:absolute;inset:0;background:rgba(15,23,42,0.55);display:flex;z-index:20;">
+                <div onclick="event.stopPropagation()" style="width:264px;height:100%;background:${t.surface};border-right:1px solid ${t.border};padding:18px 12px;display:flex;flex-direction:column;gap:5px;">
+                  <div style="font-size:15px;font-weight:700;color:${t.textPrimary};padding:4px 8px 10px 8px;border-bottom:1px solid ${t.border};">${roleObj.roleBadge} Menu</div>
+                  ${roleObj.screens.map((sItem) => `
+                    <button type="button" onclick="selectScreen('${sItem.id}')" style="text-align:left;padding:9px 10px;border-radius:8px;border:none;background:${sItem.id === scr.id ? t.surfaceMuted : 'transparent'};color:${sItem.id === scr.id ? t.primary : t.textSecondary};font-weight:${sItem.id === scr.id ? '700' : '500'};font-size:13px;cursor:pointer;">
+                      ${sItem.title}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Bottom Navigation / Guest Footer -->
+            <div style="height:74px;background:${t.surface};border-top:1px solid ${t.border};padding:7px 8px 6px 8px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;flex-shrink:0;">
+              ${scr.isGuest ? `
+                <div style="font-size:12px;color:${t.textSecondary};padding-top:10px;">Aplikasi Manajemen Tugas Mahasiswa v2.1.0</div>
+              ` : `
+                <div style="width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+                  ${mobileTabs.map(([tb, ic], idx) => {
+                    const active = (scr.mobileTab || 'Beranda') === tb;
+                    const targetScr = roleObj.screens[Math.min(idx, roleObj.screens.length - 1)].id;
+                    return `
+                      <button type="button" onclick="selectScreen('${targetScr}')" style="border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:0;">
+                        <span style="width:46px;height:24px;border-radius:12px;background:${active ? t.surfaceMuted : 'transparent'};color:${active ? t.primary : t.textSecondary};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;">${ic}</span>
+                        <span style="font-size:12px;font-weight:${active ? '700' : '500'};color:${active ? t.primary : t.textSecondary};">${tb}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+              <div style="width:104px;height:4px;border-radius:99px;background:${t.textSecondary};opacity:0.4;"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function escapeXml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function generateEditableSvg(targetPlat) {
+      const t = TOKENS[state.scheme];
+      const roleObj = currentRoleObj();
+      const scr = currentScreenObj();
+
+      if (targetPlat === 'android') {
+        const kpis = scr.kpis || [['Mode', 'Auth', 'REST JWT'], ['Keamanan', 'Bcrypt 12', 'Rate Limit']];
+        const rows = scr.rows || (scr.formFields || []).map(([l, v]) => [l, v, 'Input', 'neutral', 'Isi']);
+        return `<svg width="360" height="800" viewBox="0 0 360 800" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="358" height="798" rx="28" fill="${t.appBg}" stroke="${t.border}" stroke-width="2"/>
+  <rect x="1" y="1" width="358" height="28" fill="${t.surface}"/>
+  <text x="16" y="19" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="11" font-weight="600">09:41</text>
+  <text x="266" y="19" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">5G • Wi-Fi • 98%</text>
+  <rect x="1" y="29" width="358" height="54" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="20" y="61" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="15" font-weight="700">${escapeXml(scr.title)} (${escapeXml(roleObj.roleBadge)})</text>
+  ${kpis.slice(0, 4).map(([l, v, h], i) => {
+    const gx = i % 2 === 0 ? 14 : 185;
+    const gy = 98 + Math.floor(i / 2) * 80;
+    return `<rect x="${gx}" y="${gy}" width="161" height="72" rx="12" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="${gx + 10}" y="${gy + 18}" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">${escapeXml(l)}</text>
+  <text x="${gx + 10}" y="${gy + 44}" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="18" font-weight="700">${escapeXml(v)}</text>
+  <text x="${gx + 10}" y="${gy + 61}" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="10">${escapeXml(h)}</text>`;
+  }).join('\n  ')}
+  <text x="14" y="276" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="13" font-weight="700">${escapeXml((scr.sectionTitle || scr.title).slice(0, 46))}</text>
+  ${rows.slice(0, 4).map(([ttl, sub, bdg], idx) => {
+    const ry = 288 + idx * 92;
+    return `<rect x="14" y="${ry}" width="332" height="82" rx="12" fill="${t.surface}" stroke="${t.border}"/>
+  <rect x="24" y="${ry + 10}" width="110" height="20" rx="10" fill="${t.primaryFill}"/>
+  <text x="32" y="${ry + 24}" fill="#FFFFFF" font-family="Roboto, sans-serif" font-size="10" font-weight="600">${escapeXml(String(bdg).slice(0, 18))}</text>
+  <text x="24" y="${ry + 48}" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="12" font-weight="700">${escapeXml(String(ttl).slice(0, 44))}</text>
+  <text x="24" y="${ry + 66}" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="10">${escapeXml(String(sub).slice(0, 52))}</text>`;
+  }).join('\n  ')}
+  <rect x="206" y="668" width="140" height="42" rx="14" fill="${t.primaryFill}"/>
+  <text x="220" y="693" fill="#FFFFFF" font-family="Roboto, sans-serif" font-size="11" font-weight="600">${escapeXml(String(scr.cta).slice(0, 20))}</text>
+  <rect x="1" y="725" width="358" height="74" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="30" y="772" fill="${t.primary}" font-family="Roboto, sans-serif" font-size="11" font-weight="700">Beranda</text>
+  <text x="122" y="772" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Tugas</text>
+  <text x="204" y="772" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Planner</text>
+  <text x="296" y="772" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Akun</text>
+</svg>`;
+      }
+
+      // Web 1280x760 Editable SVG
+      const kpis = scr.kpis || [['Mode', 'Guest / Public', 'Better Auth'], ['Validasi', 'Zod 4.6.7', 'Server-side'], ['Keamanan', 'CSRF & Origin', 'Protected']];
+      const rows = scr.rows || (scr.formFields || []).map(([l, v]) => [l, v, 'Required', 'primary', 'Input']);
+      return `<svg width="1280" height="760" viewBox="0 0 1280 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0.5" y="0.5" width="1279" height="759" rx="12" fill="${t.appBg}" stroke="${t.border}"/>
+  <rect x="1" y="1" width="248" height="758" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="24" y="40" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="16" font-weight="700">Manajemen Tugas</text>
+  ${roleObj.screens.map((sItem, i) => {
+    const sy = 70 + i * 40;
+    const act = sItem.id === scr.id;
+    return `${act ? `<rect x="14" y="${sy - 20}" width="220" height="32" rx="8" fill="${t.surfaceMuted}"/>` : ''}
+  <text x="26" y="${sy}" fill="${act ? t.primary : t.textSecondary}" font-family="Roboto, sans-serif" font-size="13" font-weight="${act ? '700' : '400'}">${escapeXml(sItem.title)}</text>`;
+  }).join('\n  ')}
+  <rect x="249" y="1" width="1030" height="60" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="276" y="37" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="18" font-weight="700">${escapeXml(scr.title)} — ${escapeXml(roleObj.roleBadge)}</text>
+  <rect x="1080" y="78" width="172" height="36" rx="8" fill="${t.primaryFill}"/>
+  <text x="1096" y="100" fill="#FFFFFF" font-family="Roboto, sans-serif" font-size="12" font-weight="600">${escapeXml(String(scr.cta).slice(0, 22))}</text>
+  ${kpis.map(([l, v, h], i) => {
+    const w = Math.floor(976 / kpis.length) - 12;
+    const kx = 276 + i * (w + 14);
+    return `<rect x="${kx}" y="130" width="${w}" height="92" rx="12" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="${kx + 16}" y="154" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="12">${escapeXml(l)}</text>
+  <text x="${kx + 16}" y="186" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="24" font-weight="700">${escapeXml(v)}</text>
+  <text x="${kx + 16}" y="208" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">${escapeXml(h)}</text>`;
+  }).join('\n  ')}
+  <rect x="276" y="242" width="976" height="486" rx="12" fill="${t.surface}" stroke="${t.border}"/>
+  <text x="298" y="274" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="15" font-weight="700">${escapeXml(scr.sectionTitle || scr.title)}</text>
+  ${rows.slice(0, 5).map(([ttl, sub, bdg, , act], idx) => {
+    const ry = 294 + idx * 82;
+    return `<rect x="298" y="${ry}" width="932" height="70" rx="10" fill="${t.appBg}" stroke="${t.border}"/>
+  <text x="316" y="${ry + 28}" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="13" font-weight="700">${escapeXml(ttl)}</text>
+  <text x="316" y="${ry + 50}" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="12">${escapeXml(sub)}</text>
+  <rect x="1010" y="${ry + 22}" width="110" height="24" rx="12" fill="${t.primaryFill}"/>
+  <text x="1022" y="${ry + 38}" fill="#FFFFFF" font-family="Roboto, sans-serif" font-size="11" font-weight="600">${escapeXml(String(bdg).slice(0, 16))}</text>
+  <text x="1140" y="${ry + 38}" fill="${t.primary}" font-family="Roboto, sans-serif" font-size="12" font-weight="600">${escapeXml(String(act || 'Detail').slice(0, 14))}</text>`;
+  }).join('\n  ')}
+</svg>`;
+    }
+
+    async function copyFigmaSvg(targetPlat) {
+      const svg = generateEditableSvg(targetPlat);
+      const toast = document.getElementById('toast');
+      const scr = currentScreenObj();
+      try {
+        await navigator.clipboard.writeText(svg);
+        toast.textContent = `SVG Editable [${targetPlat.toUpperCase()} — ${scr.title} (${TOKENS[state.scheme].label})] berhasil disalin! Buka Figma lalu tekan Ctrl+V.`;
+      } catch {
+        toast.textContent = 'Gagal menyalin otomatis; klik area prototype terlebih dahulu lalu tekan tombol Copy lagi.';
+      }
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 5500);
+    }
+
+    function render() {
+      // Active button states
+      ['both', 'web', 'android'].forEach((p) => {
+        const b = document.getElementById('plat-' + p);
+        b.style.background = state.platform === p ? 'var(--primary)' : 'transparent';
+        b.style.color = state.platform === p ? 'var(--primary-foreground)' : 'var(--foreground)';
+      });
+      ['light', 'dark', 'wireframe'].forEach((s) => {
+        const b = document.getElementById('thm-' + s);
+        b.style.background = state.scheme === s ? 'var(--primary)' : 'transparent';
+        b.style.color = state.scheme === s ? 'var(--primary-foreground)' : 'var(--foreground)';
+      });
+
+      // Role Tabs
+      const rTabs = document.getElementById('role-tabs');
+      rTabs.innerHTML = Object.entries(CATALOG).map(([rk, rv]) => {
+        const on = rk === state.roleGroup;
+        return `<button type="button" onclick="selectRole('${rk}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition" style="border-color:var(--card-border);background:${on ? 'var(--primary)' : 'var(--background)'};color:${on ? 'var(--primary-foreground)' : 'var(--foreground)'};">${rv.label}</button>`;
+      }).join('');
+
+      // Screen Tabs within Role
+      const sTabs = document.getElementById('screen-tabs');
+      const roleObj = currentRoleObj();
+      const scr = currentScreenObj();
+      sTabs.innerHTML = roleObj.screens.map((sItem) => {
+        const on = sItem.id === scr.id;
+        return `<button type="button" onclick="selectScreen('${sItem.id}')" class="px-2.5 py-1 rounded-md text-xs font-medium border transition" style="border-color:var(--card-border);background:${on ? 'var(--secondary)' : 'transparent'};color:var(--foreground);font-weight:${on ? '700' : '500'};">${sItem.title}</button>`;
+      }).join('');
+
+      // Route metadata strip
+      document.getElementById('route-meta').innerHTML = `
+        <div><span class="font-semibold">${roleObj.roleBadge}</span> • Layar: <span class="font-semibold">${scr.title}</span></div>
+        <div class="text-[var(--muted-foreground)]">Mewakili rute App Router: <code class="text-[var(--foreground)]">${scr.routes.join(', ')}</code></div>
+      `;
+
+      // Stage
+      const stage = document.getElementById('stage');
+      let html = '';
+      if (state.platform === 'both' || state.platform === 'web') html += renderWebMockup();
+      if (state.platform === 'both' || state.platform === 'android') html += renderAndroidMockup();
+      stage.innerHTML = html;
+    }
+
+    render();
+  </script>
+</body>
+</html>

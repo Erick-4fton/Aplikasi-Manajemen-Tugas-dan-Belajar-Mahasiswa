@@ -1,0 +1,29 @@
+meta {
+  name: ACC-04 Update Preferensi Tema
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/account/appearance
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "theme": "dark"
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.theme).to.equal("dark");
+  });
+}
+

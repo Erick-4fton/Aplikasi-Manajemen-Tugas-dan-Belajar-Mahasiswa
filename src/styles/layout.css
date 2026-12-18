@@ -1,0 +1,206 @@
+html {
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--app-bg);
+  color: var(--text-primary);
+  overflow-x: clip;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  width: var(--app-sidebar-width);
+  max-width: var(--app-sidebar-width);
+  background-color: var(--surface);
+  border-right: 1px solid var(--border);
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  color: var(--text-primary);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.app-brand:hover,
+.app-brand:focus {
+  color: var(--primary);
+}
+
+.app-sidebar .nav-link {
+  color: var(--text-secondary);
+  border-radius: var(--app-radius);
+  padding: 0.5rem 0.75rem;
+}
+
+.app-sidebar .nav-link:hover,
+.app-sidebar .nav-link:focus-visible {
+  color: var(--text-primary);
+  background-color: var(--surface-muted);
+}
+
+.app-sidebar .nav-link.active,
+.app-sidebar .nav-link[aria-current='page'] {
+  color: var(--primary);
+  background-color: var(--surface-muted);
+  font-weight: 600;
+}
+
+[data-theme='dark'] .app-sidebar .nav-link.active,
+[data-theme='dark'] .app-sidebar .nav-link[aria-current='page'] {
+  color: #93c5fd;
+}
+
+.app-sidebar .nav-heading {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.app-main {
+  min-width: 0;
+}
+
+.app-header {
+  min-height: var(--app-header-height);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-content {
+  width: 100%;
+  max-width: 1200px;
+  padding: 1.25rem 1rem 5.75rem 1rem;
+}
+
+@media (min-width: 992px) {
+  .app-content {
+    padding: 2rem 1.5rem;
+  }
+}
+
+.app-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1035;
+  background-color: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom, 0px)) 0.5rem;
+}
+
+.app-bottom-nav-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.app-bottom-nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0.2rem 0.25rem;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border-radius: var(--app-radius);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.app-bottom-nav-link:hover,
+.app-bottom-nav-link:focus-visible {
+  color: var(--text-primary);
+}
+
+.app-bottom-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  font-size: 1rem;
+}
+
+.app-bottom-nav-link.active,
+.app-bottom-nav-link[aria-current='page'] {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.app-bottom-nav-link.active .app-bottom-nav-pill,
+.app-bottom-nav-link[aria-current='page'] .app-bottom-nav-pill {
+  background-color: var(--surface-muted);
+}
+
+[data-theme='dark'] .app-bottom-nav-link.active,
+[data-theme='dark'] .app-bottom-nav-link[aria-current='page'],
+[data-bs-theme='dark'] .app-bottom-nav-link.active,
+[data-bs-theme='dark'] .app-bottom-nav-link[aria-current='page'] {
+  color: #93c5fd;
+}
+
+.app-guest {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.app-guest .app-guest-card {
+  width: 100%;
+  max-width: 440px;
+}
+
+.app-mobile-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1045;
+  background-color: rgb(15 23 42 / 55%);
+}
+
+.app-mobile-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1050;
+  width: min(var(--app-sidebar-width), 85vw);
+  background-color: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 1080;
+  padding: 0.5rem 1rem;
+  background-color: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: var(--app-radius);
+  transform: translateY(-200%);
+  pointer-events: none;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+  pointer-events: auto;
+}
+

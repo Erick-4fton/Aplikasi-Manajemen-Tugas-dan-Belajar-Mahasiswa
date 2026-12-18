@@ -1,0 +1,18 @@
+# Cloudflare Tunnel (cloudflared) — Locally Managed Configuration for OCI VM
+# Letakkan file ini di /etc/cloudflared/config.yml pada VM OCI setelah membuat Named Tunnel
+# (`cf tunnels create manajemen-tugas-oci`) dan menambahkan custom domain ke Cloudflare Zones.
+#
+# Untuk demo cepat tanpa custom domain (Zones = 0), cukup jalankan:
+#   cloudflared tunnel --url http://127.0.0.1:3000
+
+tunnel: REPLACE_WITH_CLOUDFLARE_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_CLOUDFLARE_TUNNEL_UUID.json
+
+ingress:
+  - hostname: manajemen-tugas.example.ac.id
+    service: http://127.0.0.1:3000
+    originRequest:
+      noTLSVerify: false
+      connectTimeout: 10s
+      httpHostHeader: manajemen-tugas.example.ac.id
+  - service: http_status:404

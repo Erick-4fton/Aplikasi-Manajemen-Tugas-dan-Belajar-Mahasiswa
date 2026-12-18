@@ -1,0 +1,22 @@
+meta {
+  name: MHS-08 Arsipkan Tugas Personal
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/mahasiswa/tasks/personal/{{idTugas}}/archive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

@@ -1,0 +1,11 @@
+# Cron operasional OCI VM (WIB / Asia/Jakarta)
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+TZ=Asia/Jakarta
+
+# Backup harian MySQL 8.4 sebelum window cleanup (01:30 WIB)
+30 1 * * * www-data cd /opt/manajemen-tugas/project && /usr/bin/npm run db:backup -- daily >> /var/log/manajemen-tugas-backup.log 2>&1
+
+# Sinkronisasi BullMQ Job Scheduler setiap 15 menit sebagai safeguard
+*/15 * * * * www-data cd /opt/manajemen-tugas/project && /usr/bin/npm run scheduler:sync >> /var/log/manajemen-tugas-scheduler.log 2>&1
+

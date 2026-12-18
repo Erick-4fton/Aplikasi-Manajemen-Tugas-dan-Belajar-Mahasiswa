@@ -1,0 +1,29 @@
+meta {
+  name: MHS-15 List Mata Kuliah Diikuti
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/courses
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && Array.isArray(body.data) && body.data.length > 0) {
+    bru.setEnvVar("idMataKuliah", body.data[0].id_mata_kuliah);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

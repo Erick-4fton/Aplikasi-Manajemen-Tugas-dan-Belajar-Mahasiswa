@@ -1,0 +1,22 @@
+meta {
+  name: DSN-01 Dashboard Guru/Dosen
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/guru-dosen/dashboard
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK untuk role guru_dosen", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

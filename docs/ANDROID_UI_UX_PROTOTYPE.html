@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Android Mobile UI/UX Prototype (360×800dp) — Aplikasi Manajemen Tugas Mahasiswa</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+    }
+    .toolbar {
+      max-width: 960px;
+      margin: 0 auto 20px auto;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-group { display: inline-flex; gap: 4px; background: #0f172a; padding: 4px; border-radius: 8px; border: 1px solid #334155; }
+    .btn-mode {
+      border: none; background: transparent; color: #cbd5e1; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn-mode.active { background: #2563eb; color: #ffffff; }
+    .btn-copy {
+      border: none; background: #2563eb; color: #ffffff; padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .stage { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+    .toast { max-width: 960px; margin: 0 auto 16px auto; padding: 10px 14px; border-radius: 8px; background: #15803d; color: #fff; font-size: 12px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <div style="font-size:14px;font-weight:700;">SDLC Tahap 2 — Interactive Prototype Android Mobile (360×800dp)</div>
+      <div style="font-size:12px;color:#cbd5e1;">Simulasi interaktif 4 tab (Beranda, Tugas, Study Planner, Akun &amp; Tema) + Ekspor SVG Editable untuk Figma.</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+      <div class="btn-group">
+        <button type="button" id="m-compare" class="btn-mode active" onclick="setMode('compare')">Light + Dark</button>
+        <button type="button" id="m-light" class="btn-mode" onclick="setMode('light')">Light</button>
+        <button type="button" id="m-dark" class="btn-mode" onclick="setMode('dark')">Dark Sync</button>
+        <button type="button" id="m-wireframe" class="btn-mode" onclick="setMode('wireframe')">Wireframe</button>
+      </div>
+      <button type="button" class="btn-copy" onclick="copySvg()">Salin SVG untuk Paste ke Figma</button>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="stage" class="stage"></div>
+  <script>
+    // Reuses identical tokens and interactive prototype state
+    const TOKENS = {
+      light: { name: 'Light Theme', appBg: '#F8FAFC', surface: '#FFFFFF', surfaceMuted: '#F1F5F9', textPrimary: '#0F172A', textSecondary: '#475569', border: '#E2E8F0', primary: '#2563EB', primaryFill: '#2563EB', onPrimary: '#FFFFFF', success: '#15803D', warning: '#B45309', danger: '#B91C1C', info: '#0369A1', neutralBg: '#F1F5F9', neutralText: '#0F172A' },
+      dark: { name: 'Dark Theme Synchronized', appBg: '#0F172A', surface: '#1E293B', surfaceMuted: '#334155', textPrimary: '#F8FAFC', textSecondary: '#CBD5E1', border: '#475569', primary: '#60A5FA', primaryFill: '#2563EB', onPrimary: '#FFFFFF', success: '#15803D', warning: '#B45309', danger: '#B91C1C', info: '#0369A1', neutralBg: '#334155', neutralText: '#F8FAFC' },
+      wireframe: { name: 'Low-Fi Wireframe', appBg: '#F5F5F5', surface: '#FFFFFF', surfaceMuted: '#E6E6E6', textPrimary: '#222222', textSecondary: '#666666', border: '#999999', primary: '#222222', primaryFill: '#222222', onPrimary: '#FFFFFF', success: '#444444', warning: '#555555', danger: '#222222', info: '#444444', neutralBg: '#EAEAEA', neutralText: '#222222' }
+    };
+    let mode = 'compare', tab = 'Beranda';
+    function setMode(m) { mode = m; draw(); }
+    function setTab(tb) { tab = tb; draw(); }
+    function buildSvg(k) {
+      const t = TOKENS[k];
+      return `<svg width="360" height="800" viewBox="0 0 360 800" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="358" height="798" rx="28" fill="${t.appBg}" stroke="${t.border}" stroke-width="2"/><rect x="1" y="1" width="358" height="28" fill="${t.surface}"/><text x="16" y="19" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="11" font-weight="600">09:41</text><rect x="1" y="29" width="358" height="56" fill="${t.surface}" stroke="${t.border}"/><text x="20" y="63" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="16" font-weight="700">Dashboard (${t.name})</text><text x="16" y="110" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="14" font-weight="700">Selamat malam, Rizky Pratama</text><rect x="16" y="128" width="158" height="76" rx="12" fill="${t.surface}" stroke="${t.border}"/><text x="28" y="148" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Progres Akademik</text><text x="28" y="176" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="22" font-weight="700">3</text><rect x="186" y="128" width="158" height="76" rx="12" fill="${t.surface}" stroke="${t.border}"/><text x="198" y="148" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Tugas Personal</text><text x="198" y="176" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="22" font-weight="700">4</text><rect x="16" y="216" width="328" height="78" rx="12" fill="${t.surface}" stroke="${t.border}"/><text x="28" y="246" fill="${t.textPrimary}" font-family="Roboto, sans-serif" font-size="13" font-weight="600">Implementasi REST API &amp; Sistem Pakar</text><text x="28" y="268" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">IF302 • 15 Des 2026, 23:59 WIB • KRITIS (88/100)</text><rect x="226" y="666" width="118" height="44" rx="16" fill="${t.primaryFill}"/><text x="246" y="693" fill="#FFFFFF" font-family="Roboto, sans-serif" font-size="13" font-weight="600">+ Tugas Baru</text><rect x="1" y="724" width="358" height="75" fill="${t.surface}" stroke="${t.border}"/><text x="34" y="772" fill="${t.primary}" font-family="Roboto, sans-serif" font-size="11" font-weight="700">Beranda</text><text x="124" y="772" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Tugas</text><text x="204" y="772" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Planner</text><text x="294" y="772" fill="${t.textSecondary}" font-family="Roboto, sans-serif" font-size="11">Akun</text></svg>`;
+    }
+    async function copySvg() {
+      const svg = mode === 'compare'
+        ? `<svg width="760" height="800" viewBox="0 0 760 800" fill="none" xmlns="http://www.w3.org/2000/svg"><g>${buildSvg('light').replace(/<\/?svg[^>]*>/g, '')}</g><g transform="translate(400,0)">${buildSvg('dark').replace(/<\/?svg[^>]*>/g, '')}</g></svg>`
+        : buildSvg(mode);
+      await navigator.clipboard.writeText(svg);
+      const el = document.getElementById('toast');
+      el.style.display = 'block';
+      el.textContent = 'SVG Editable berhasil disalin! Buka Figma Page 3 lalu tekan Ctrl+V.';
+      setTimeout(() => { el.style.display = 'none'; }, 5000);
+    }
+    function phoneHtml(k) {
+      const t = TOKENS[k];
+      return `<div><div style="text-align:center;font-size:12px;color:#cbd5e1;margin-bottom:8px;font-weight:600;">${t.name} (360×800dp)</div>${buildSvg(k)}</div>`;
+    }
+    function draw() {
+      ['compare', 'light', 'dark', 'wireframe'].forEach((m) => {
+        document.getElementById('m-' + m).className = 'btn-mode' + (mode === m ? ' active' : '');
+      });
+      document.getElementById('stage').innerHTML = mode === 'compare' ? phoneHtml('light') + phoneHtml('dark') : phoneHtml(mode);
+    }
+    draw();
+  </script>
+</body>
+</html>

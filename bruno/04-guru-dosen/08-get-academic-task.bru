@@ -1,0 +1,29 @@
+meta {
+  name: DSN-08 Detail Tugas Akademik
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/guru-dosen/academic-tasks/{{idAcademicTask}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

@@ -1,0 +1,35 @@
+meta {
+  name: DSN-11 Progres Mahasiswa Per Tugas
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/guru-dosen/academic-tasks/{{idAcademicTask}}/progress?page=1&limit=20
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 20
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && Array.isArray(body.data) && body.data.length > 0) {
+    bru.setEnvVar("idProgress", body.data[0].id_progress);
+    bru.setEnvVar("rowVersion", body.data[0].row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

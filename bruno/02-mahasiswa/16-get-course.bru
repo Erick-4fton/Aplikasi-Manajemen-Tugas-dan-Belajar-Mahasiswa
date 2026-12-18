@@ -1,0 +1,22 @@
+meta {
+  name: MHS-16 Detail Mata Kuliah Diikuti
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/courses/{{idMataKuliah}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

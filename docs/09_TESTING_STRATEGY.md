@@ -3,246 +3,144 @@
 | Metadata | Value |
 |---|---|
 | Document ID | DOC-09 |
-| Version | 1.5.0 |
-| Status | Draft |
-| Target | Laravel Web Application |
+| Version | 2.2.0 |
+| Status | Approved & Synchronized Baseline — SDLC Stage 6 (v2.2.0) |
+| Parent | `02_SRS.md` (v2.2.0), `08_API_SPECIFICATION.md` (v2.2.0) |
+| Target | Next.js `15.5.29` + React `19.3.1` + TypeScript `5.9.3` Web Application + REST API |
+| Test Stack | Vitest `5.1.2` (Unit & Integration/API), Playwright `1.65.1` + `@axe-core/playwright` (E2E & A11y), Node.js Native Load Test (`scripts/load-test.mjs`), TypeScript `5.9.3`, ESLint `9.39.5` |
+| QA & UAT Report | `docs/18_UAT_AND_QA_REPORT.md` |
 
 ## 1. Purpose
 
-Testing validates product behavior, authorization, data integrity, responsive UX, and deployment readiness. Tests must trace to SRS requirements and must not assume a UI-hidden action is secure.
+Testing validates product behavior, server-side authorization, data integrity, BullMQ + Redis job reliability, responsive UX, and deployment readiness. Tests must trace to SRS requirements (`02_SRS.md`) and must not assume a UI-hidden action is secure.
 
 ## 2. Test levels
 
-### Unit tests
-- Domain/service calculations and state transitions.
-- Eligibility rules for task distribution.
-- Notification dedup key generation.
-- Validation helpers where isolated behavior exists.
+### Unit tests (`Vitest 5.1.2`)
+- **Zod `4.6.7`** validation schemas (boundary values, invalid enums, required fields, `durasi_menit > 0`, format `tahun_akademik`, `z.coerce.bigint().positive()`).
+- Pure Policy authorization functions (`personalTaskPolicy`, `academicTaskPolicy`, `academicProgressPolicy`, `coursePolicy`, `enrollmentPolicy`, `accountPolicy`, `studyActivityPolicy`, `notificationPolicy`).
+- Domain calculations, `EnrollmentStatus` transition guards, `dedup_key` builders, `Asia/Jakarta` ↔ UTC date helpers, `BigInt`-safe serializer (`serializeBigInt`), serta kompatibilitas hash `bcryptjs@3.0.3` terhadap hash legacy `$2y$12$` dan hash baru `$2b$12$`.
 
-### Feature/integration tests
-- HTTP routes, middleware, sessions, validation.
-- Database transactions, unique constraints, policies.
-- Task distribution and late enrollment.
-- Archive behavior and history preservation.
-- Notification ownership and read state.
+### Integration & API tests (`Vitest 5.1.2` + Test MySQL `8.4` + Prisma `7.10.1` + Redis `8`)
+- Next.js REST API Route Handlers (`/api/...`) termasuk HTTP status (`200`, `201`, `401`, `403`, `404`, `409`, `422`), JSON schema, dan session cookie flags.
+- Autentikasi **Better Auth `1.7.29`** (`username()` plugin, pemetaan `User.id @map("id_user")`, `auth_sessions`/`auth_accounts`, guard `is_active`, dan forced password rotation).
+- Domain services & Prisma transactions (`prisma.$transaction`), unique constraints, optimistic locking (`row_version` → `409 Conflict`).
+- Academic task distribution & late enrollment idempotency.
+- Account/course/task archive & restore invariants.
+- Notification ownership, deduplication, H-1 deadline, 60-minute reminder, 90-day retention cleanup.
+- **BullMQ `6.7.10`** (`ioredis 6.1.0`) worker job execution, idempotent retries, dan `upsertJobScheduler` pada **Redis `8.0.6`**.
 
-### Browser/E2E tests
-- Registration and login.
-- Role-based navigation.
-- Personal task workflows.
-- Academic task creation/distribution/progress.
-- Study activity workflow.
-- Admin account/enrollment/monitoring.
-- Light/Dark and responsive navigation.
-- Browser compatibility.
+### Browser / E2E & Accessibility tests (`Playwright 1.65.1` + `@axe-core/playwright`)
+- Registration and login (including temporary password rotation redirect).
+- Role-based navigation (Mahasiswa, Guru/Dosen, Admin).
+- Personal task & study activity workflows + archive confirmation modals.
+- Academic task creation/distribution/progress update/close/correction.
+- Admin account archive/restore, enrollment, and read-only monitoring.
+- Light/Dark theme persistence across reloads and responsive navigation (desktop `1280px`, tablet `768px`, mobile `390px`).
+- Automated accessibility checks (`wcag2a`, `wcag2aa`) targeting `0 violations`.
+
+### Performance & Load tests (`scripts/load-test.mjs` — `npm run test:load`)
+- Mengukur *throughput* (`req/s`), *error rate* (`%`), serta latensi `min / avg / p50 / p95 / p99 / max` pada permintaan *concurrent* terhadap `/api/health`, `/`, `/login`, dan endpoint target lainnya.
+- Memverifikasi kepatuhan terhadap target SLA `SRS-NFR-PERF-002` (`p95 <= 500 ms` dan `errorRate === 0%`).
+
+### User Acceptance Testing (UAT — `docs/18_UAT_AND_QA_REPORT.md`)
+- Pengujian penerimaan akhir mencakup `17` skenario lintas 4 peran (*Visitor/Shared, Mahasiswa, Guru/Dosen, Admin*), daftar perbaikan bug (*Bug Fix Log*), dan berita acara persetujuan rilis.
 
 ### Operational tests
-- Scheduler execution.
-- Backup creation and restore.
-- HTTPS and security headers.
-- Database not publicly exposed.
-- Deployment rollback procedure.
+- BullMQ worker & Redis connectivity health check (`/api/health`).
+- Cron + BullMQ Job Scheduler execution verification.
+- MySQL backup creation and restore verification.
+- HTTPS, Origin/CSRF check, and secure cookie flags (`Secure`, `HttpOnly`, `SameSite`).
+- MySQL and Redis not publicly exposed.
 
 ## 3. Test environment
 
-- Dedicated test database, never production data.
-- Deterministic seeders/factories.
+- Dedicated test **MySQL 8.4 LTS (`InnoDB`, `utf8mb4`)** database (`DATABASE_URL` test instance; bukan SQLite maupun MariaDB) and dedicated **Redis 8** test DB/prefix — never production data.
+- Deterministic Prisma seed/factory helpers (`tests/helpers/factories.ts`).
 - Isolated user accounts for all three roles.
-- Browser automation against staging or local environment.
-- Production secrets must not be copied into test fixtures.
-- Test time/timezone should be controlled for scheduled reminders.
+- Controlled system clock (`vi.useFakeTimers()` / injected `now: Date`) for scheduled reminder & 72h temporary password expiry tests.
 
-## 4. Core test matrix
+## 4. Core test matrix (dipertahankan dari baseline)
 
 | Test ID | Scenario | Expected result | SRS |
 |---|---|---|---|
-| T-AUTH-01 | Mahasiswa registers valid data | Student account/profile created | AUTH-001/002 |
-| T-AUTH-02 | Public registration submits Admin role | Rejected; role remains Mahasiswa | AUTH-012 |
-| T-AUTH-03 | Valid username/password login | Session established and regenerated | AUTH-003/004 |
-| T-AUTH-04 | Invalid credentials | Generic authentication error | AUTH-003 |
-| T-AUTH-05 | Logout then revisit protected page | Session no longer grants access | AUTH-005/006 |
-| T-AUTH-06 | Inactive account login | Denied | AUTH-013 |
-| T-AUTH-07 | Admin issues temporary password | Protected operation succeeds and is audited safely | AUTH-010 |
-| T-AUTH-09 | Direct request to a resource without the required Policy/Gate permission | Denied server-side; no reliance on hidden navigation | AUTH-007/015 |
-| T-TASK-01 | Student creates personal task | Own task saved | TASK-001 |
-| T-TASK-02 | Student accesses another student's task | Denied/not disclosed | TASK-010 |
+| T-AUTH-01 | Mahasiswa registers valid data | Student account/profile created (`201`) | AUTH-001/002 |
+| T-AUTH-02 | Public registration submits Admin role | Rejected or role forced to `mahasiswa` | AUTH-012 |
+| T-AUTH-03 | Valid username/password login | Session established and `HttpOnly` cookie set | AUTH-003/004 |
+| T-AUTH-04 | Invalid credentials | Generic `401`/`422` error without user enumeration | AUTH-003 |
+| T-AUTH-05 | Logout then revisit protected API/page | Session invalidated (`401` / redirect `/login`) | AUTH-005/006 |
+| T-AUTH-06 | Inactive account login or active session | Denied (`401`/`403`) | AUTH-013 |
+| T-AUTH-07 | Admin issues temporary password | Protected operation succeeds, password returned once | AUTH-010 |
+| T-AUTH-08 | Login with temporary password & expired temp password | Redirect/block non-password routes; expired temp password rejected | AUTH-014 |
+| T-AUTH-09 | Direct API request without required Policy permission | Denied server-side (`403` role / `404` foreign resource) | AUTH-007/015 |
+| T-TASK-01 | Student creates personal task | Own task saved (`201`) | TASK-001 |
+| T-TASK-02 | Student accesses another student's task | Returns `404` (not disclosed) | TASK-010 |
 | T-TASK-03 | Personal task without course | Accepted | TASK-006 |
-| T-TASK-04 | Personal task with invalid priority/status | Validation fails | TASK-007/008 |
-| T-TASK-05 | Completed task appears in history | Record retained | TASK-009 |
+| T-TASK-04 | Personal task with invalid priority/status | Zod validation fails (`422`) | TASK-007/008 |
+| T-TASK-05 | Completed/archived task appears in history | Record retained | TASK-009 |
 | T-ACAD-01 | Lecturer creates task in assigned course | Definition stored | ACAD-001/002 |
-| T-ACAD-02 | Lecturer creates task in unassigned course | Denied | ACAD-001 |
+| T-ACAD-02 | Lecturer creates task in unassigned course | Denied (`403`/`422`) | ACAD-001 |
 | T-ACAD-03 | New academic task with N enrolled students | One initial progress per eligible student | ACAD-004/005 |
 | T-ACAD-04 | Distribution invoked twice | No duplicate progress | ACAD-007/009 |
 | T-ACAD-05 | Existing progress is re-distributed | Status unchanged | ACAD-008 |
 | T-ACAD-06 | Student enrolls after task creation; task open | Missing progress created | ACAD-006 |
 | T-ACAD-07 | Student enrolls after task closed | No progress created | ACAD-015 |
 | T-ACAD-08 | Deadline passed but task open | Eligibility follows closure, not deadline | ACAD-014 |
-| T-ACAD-09 | Student updates own progress | Status updated | ACAD-010 |
-| T-ACAD-10 | Student updates another student's progress | Denied | ACAD-010 |
+| T-ACAD-09 | Student updates own progress | Status updated + `row_version` incremented | ACAD-010 |
+| T-ACAD-10 | Student updates another student's progress | Denied (`404`) | ACAD-010 |
 | T-ACAD-11 | Lecturer corrects progress in own course | Update and actor recorded | ACAD-012 |
-| T-ACAD-12 | Admin attempts progress mutation | Denied | ACAD-013 |
+| T-ACAD-12 | Admin attempts progress mutation | Denied (`403`) | ACAD-013 |
 | T-ACAD-13 | Student updates progress after task is closed | Denied; progress unchanged | ACAD-019 |
 | T-ACAD-14 | Lecturer corrects progress after task is closed | Allowed; actor recorded | ACAD-019 |
 | T-ACAD-15 | Student or lecturer updates progress on archived task | Denied for both roles | ACAD-019 |
 | T-STUDY-01 | Student creates activity with positive duration | Saved | STUDY-001/006 |
-| T-STUDY-02 | Duration zero or negative | Rejected | STUDY-006 |
-| T-STUDY-03 | Lecturer/Admin attempts to view private activity | Denied | STUDY-009 |
+| T-STUDY-02 | Duration zero or negative | Zod rejects (`422`) | STUDY-006 |
+| T-STUDY-03 | Lecturer/Admin attempts to view private activity | Denied (`403`/`404`) | STUDY-009 |
+| T-STUDY-04 | Another student accesses study activity via ID | Returns `404` | STUDY-009 |
 | T-ENR-01 | Duplicate same-period enrollment | No duplicate row | ENR-003 |
-| T-ENR-02 | Same-period reactivation | Existing row reactivated | ENR-006 |
+| T-ENR-02 | Same-period reactivation | Existing row reactivated, `tanggal_daftar` preserved | ENR-006 |
 | T-ENR-03 | Different academic period | New row accepted | ENR-006 |
 | T-ENR-04 | Enrollment cancelled | Existing progress retained | ENR-007 |
+| T-ENR-05 | Enrollment transitions & `Ditolak` guard | Valid transitions succeed; `Ditolak` reactivation rejected | ENR-004 |
+| T-ACC-01 | Admin updates student/lecturer account | Only `nama_lengkap` updated; immutable fields ignored | AUTH-009 |
 | T-NOTIF-01 | User opens own notification list | Own notifications only | NOTIF-002 |
-| T-NOTIF-02 | User marks another user's notification read | Denied | NOTIF-002/003 |
+| T-NOTIF-02 | User marks another user's notification read | Denied (`404`) | NOTIF-002/003 |
 | T-NOTIF-03 | Same event processed twice | One notification per recipient | NOTIF-005 |
 | T-NOTIF-04 | Academic task distributed to three students | Three notifications; reprocessing adds none | NOTIF-005 |
 | T-NOTIF-05 | Cleanup runs with notifications older than 90 days | Only rows older than 90 days are removed | NOTIF-008 |
 | T-NOTIF-06 | Personal task deadline passes | No personal deadline notification is created | NOTIF-007 |
-| T-NOTIF-07 | Academic task deadline is H-1 | One notification per unfinished progress; none for `Selesai`, closed, or archived task | NOTIF-007 |
-| T-NOTIF-08 | Study activity starts in 60 minutes | One notification for `Direncanakan`; none for `Selesai` or archived | NOTIF-007 |
+| T-NOTIF-07 | Academic task deadline is H-1 | One notification per unfinished progress | NOTIF-007 |
+| T-NOTIF-08 | Study activity starts in 60 minutes | One notification for `Direncanakan` only | NOTIF-007 |
 | T-NOTIF-09 | Notification recipient is inactive or archived | No new notification is created | NOTIF-010 |
 | T-ARCH-01 | Course archived | New distribution blocked; history retained | ARCH-002/004 |
 | T-ARCH-02 | Student archived | Login blocked; new distribution blocked; history retained | ARCH-002/005/006 |
-| T-ARCH-03 | Hard delete parent with history | Restricted | ARCH-003 |
+| T-ARCH-03 | Hard delete parent with history | Restricted (`RESTRICT` FK) | ARCH-003 |
 | T-ARCH-04 | Restore archived student | Account active; no backfill of missed progress | ARCH-006 |
-| T-ARCH-05 | Archive lecturer with a non-archived course | Rejected; lecturer remains active | ARCH-007 |
+| T-ARCH-05 | Archive lecturer with a non-archived course | Rejected (`422`); lecturer remains active | ARCH-007 |
 | T-ARCH-06 | Archive and restore lecturer without active courses | Archive deactivates; restore reactivates | ARCH-006/007 |
 
-## 5. Authorization test matrix
+## 5. Authorization & concurrency test matrix
 
-Every protected resource must test:
-- unauthenticated access;
-- correct role and correct ownership;
-- correct role but wrong ownership;
-- wrong role;
-- correct role but wrong course relationship;
+Every protected API endpoint and page must test:
+- unauthenticated access (`401` / redirect `/login`);
+- wrong role (`403`);
+- wrong ownership (`404` per `REC-12`);
+- wrong course relationship (`403`/`404`);
 - archived/closed resource conditions;
-- direct URL access bypassing navigation;
-- forged IDs in form payload.
+- forged IDs in JSON body or URL params.
 
-Setiap resource terlindungi wajib memiliki Policy/Gate yang diuji langsung, bukan hanya melalui tampilan atau middleware role (`SRS-AUTH-015`, `ARCH-011`). Test harus membuktikan Policy menolak aktor yang tidak berhak meskipun route dan ID valid.
-
-## 6. Concurrency and race-condition tests
-
-Must test:
-1. Two concurrent requests creating same enrollment.
-2. Two concurrent academic distribution jobs.
+Concurrency tests (`Promise.all` against MySQL 8.4):
+1. Two concurrent requests creating the same enrollment.
+2. Two concurrent academic distribution jobs / BullMQ retries.
 3. Student enrollment concurrent with academic task creation.
-4. Student progress update concurrent with lecturer correction.
-5. Two edits to same task definition.
-6. Concurrent notification generation for same event.
-7. Archive concurrent with update/distribution.
+4. Student progress update concurrent with lecturer correction (`row_version` → one succeeds, one receives `409 Conflict`).
+5. Two concurrent edits to same task/course/activity (`row_version` → `409 Conflict`).
+6. Concurrent notification dispatch jobs for the same event.
 
-Expected outcomes:
-- unique constraints prevent duplicate rows;
-- transaction boundaries preserve invariants;
-- existing progress is not reset;
-- conflicts are reported rather than silently lost;
-- no history is deleted.
+## 6. Definition of Done
 
-## 7. UI and browser tests
-
-Test modern stable Chrome, Firefox, Safari at release time. At minimum:
-- desktop width;
-- tablet width;
-- narrow mobile width;
-- sidebar/offcanvas navigation;
-- Light and Dark theme;
-- form errors;
-- empty/loading/error states;
-- keyboard navigation and focus visibility;
-- responsive tables/lists.
-
-Exact browser versions and viewport matrix are finalized before release.
-
-## 8. Security tests
-
-- CSRF on state-changing forms.
-- Session fixation checks.
-- Secure cookie flags in production.
-- Password hashing.
-- Rate limiting login and sensitive routes.
-- XSS output escaping.
-- SQL injection protections through query binding/ORM.
-- IDOR/resource ownership.
-- Mass assignment protection.
-- Secrets absent from repository/logs.
-- MySQL not publicly accessible.
-- HTTPS enforced.
-- Temporary password not logged or exposed after issuance.
-
-## 9. Performance tests
-
-Establish baseline and then agree numeric thresholds. Measure:
-- dashboard queries;
-- task list pagination;
-- course progress report;
-- distribution batch size;
-- notification list;
-- scheduler processing time;
-- MySQL query plans and indexes.
-
-Do not claim a performance SLA until thresholds are approved and tested.
-
-## 10. Test data and fixtures
-
-Use factories for:
-- Mahasiswa with unique NPM and username;
-- Guru/Dosen with unique NIP and username;
-- Admin;
-- courses assigned to lecturers;
-- enrollments across periods and statuses;
-- personal and academic tasks;
-- progress rows;
-- notifications.
-
-Seed only reference values and safe test accounts. Never seed a production password.
-
-## 11. Definition of Done
-
-A feature is complete only when:
-- relevant SRS requirements are implemented;
-- positive and negative tests pass;
-- authorization tests pass;
-- database invariants are verified;
-- responsive UI is reviewed;
-- errors and empty states are handled;
-- documentation and traceability are updated;
-- no unresolved critical security defect remains.
-
-## 12. Open testing decisions
-
-- Numeric performance targets.
-- Browser matrix final: Chromium/Chrome dan Firefox sudah diuji; WebKit/Safari menunggu host library tersedia.
-- Perluasan audit ke halaman AJAX/streaming bila ada.
-
-Sudah diputuskan:
-- E2E framework: Playwright (`@playwright/test`).
-- Accessibility audit tooling: axe-core dengan tag `wcag2a` dan `wcag2aa`.
-- Backup restore frequency.
-- Production smoke test and rollback owner.
-- Strategi pengujian MySQL 8.4; test suite saat ini memakai SQLite in-memory.
-
-## 13. Rekonsiliasi pengujian (2026-11-18)
-
-Keputusan 2026-11-19 menambahkan cakupan test berikut:
-- `T-ACAD-13` s.d. `T-ACAD-15` untuk kebijakan pasca-close dan arsip.
-- `T-NOTIF-04` s.d. `T-NOTIF-09` untuk dedup multi-penerima, retensi 90 hari, trigger deadline/aktivitas, dan pengecualian pengguna nonaktif.
-- `T-ARCH-04` s.d. `T-ARCH-06` untuk restore tanpa backfill dan larangan arsip dosen dengan mata kuliah aktif.
-- Test Policy/Gate langsung untuk setiap resource (`T-AUTH-09`).
-
-| ID | Dampak pada test | Test tambahan (disetujui) |
-|---|---|---|
-| REC-01 | `T-NOTIF-03` harus membuktikan satu event membuat notifikasi untuk **semua** penerima tanpa tabrakan unique | `T-NOTIF-04`: distribusi ke 3 mahasiswa menghasilkan 3 notifikasi, dan pemrosesan ulang tidak menambah baris |
-| REC-02 | Scoping ownership berubah bila `aktivitas_belajar` memakai `id_mahasiswa` | `T-STUDY-04`: dosen/admin tidak dapat mengakses aktivitas via ID langsung; mahasiswa lain mendapat 404 |
-| REC-04 | Transisi status enrollment | `T-ENR-05`: `Terdaftar`→`Dibatalkan`/`Selesai` berhasil, transisi tidak sah ditolak, riwayat tetap ada |
-| PRD-TBD-016 | Temporary password wajib ganti & expiry | `T-AUTH-08`: login dengan temporary password diarahkan ke ubah password dan route lain diblokir; password kedaluwarsa ditolak |
-| REC-11 | Field akun Admin | `T-ACC-01`: hanya `nama_lengkap` berubah; upaya mengubah `username`/`npm`/`role` diabaikan |
-| REC-10 | Persistensi tema | Test layout: `data-theme` mengikuti cookie dan bertahan antar request |
-| REC-12 | Kebijakan disclosure | Test memastikan resource milik pengguna lain mengembalikan 404, bukan 403 yang membocorkan keberadaan |
-| REC-15 | Versi runtime | Catat versi aktual pada laporan test; jangan klaim kompatibilitas MySQL sebelum diuji |
-
-Test baseline Phase 2 mencakup boot aplikasi, render layout guest/authenticated, dan build aset. Test domain dijalankan bertahap sesuai fase; Phase 3 mencakup registrasi, login/logout, pembatasan role, bootstrap admin, provisioning dosen, dan temporary password.
-
-Status 2026-11-19 (Phase 8): 134 test lulus (561 assertion) pada SQLite in-memory dan MySQL 8.4.13. Audit Playwright + axe-core menjangkau seluruh halaman utama ketiga peran pada Light/Dark, desktop 1280px, dan mobile 390px dengan **0 violation** setelah perbaikan kontras tabel/tombol outline, label input disabled, filter mobile, dan verifikasi overflow nyata (bukan `documentElement.scrollWidth` yang ikut menghitung tabel di dalam `.table-responsive`). Smoke test kompatibilitas (render halaman, offcanvas mobile, focus dan Escape, persistensi tema) lulus di Chromium dan Firefox; WebKit tidak dapat dijalankan karena `libicu74`, `libjpeg-turbo8`, dan `libjxl0.8` belum tersedia di host. Pengukuran query halaman utama berkisar 6–17 query tanpa N+1; dashboard mahasiswa diperbaiki dari 14 menjadi 13 query untuk satu tugas ber-mata-kuliah.
-
-Status 2026-11-19 (Phase 7): 132 test lulus (555 assertion) pada SQLite in-memory dan MySQL 8.4.13. Policy/Gate (`T-AUTH-09`), arsip/restore, post-close lock, appearance, GD-07, dashboard per role, serta `T-NOTIF-01` s.d. `T-NOTIF-09` sudah diuji. Scheduler diverifikasi melalui command dan `schedule:list`. Browser/E2E Playwright (distribusi tugas → notifikasi mahasiswa → mark read, mobile viewport, Light/Dark) lulus; axe WCAG A/AA tidak menemukan violation pada halaman login dan inbox Light/Dark setelah perbaikan kontras. Test Safari/Firefox dan audit accessibility menyeluruh per halaman belum dijalankan.
+A migrated module/feature is complete only when:
+- TypeScript strict typecheck (`tsc --noEmit`) passes;
+- Zod schemas, Policy modules, and Service layer unit + integration tests pass in Vitest against MySQL 8.4;
+- Playwright E2E + `@axe-core/playwright` (`0 violations`) pass for affected UI flows;
+- Production build (`next build`) succeeds without errors.

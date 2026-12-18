@@ -1,0 +1,22 @@
+meta {
+  name: NOTIF-03 Tandai Semua Dibaca
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/notifications/read-all
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

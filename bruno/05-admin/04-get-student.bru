@@ -1,0 +1,22 @@
+meta {
+  name: ADM-04 Detail Mahasiswa
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/students/{{idStudent}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

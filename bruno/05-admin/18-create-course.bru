@@ -1,0 +1,43 @@
+meta {
+  name: ADM-18 Create Mata Kuliah
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/admin/courses
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "kode_mata_kuliah": "MK{{suffix}}",
+    "nama_mata_kuliah": "Mata Kuliah Bruno {{suffix}}",
+    "guru_dosen_id": {{idLecturer}}
+  }
+}
+
+script:pre-request {
+  const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+  bru.setVar("suffix", stamp);
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body && body.data) {
+    bru.setEnvVar("idMataKuliah", body.data.id_mata_kuliah);
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+

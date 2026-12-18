@@ -1,0 +1,40 @@
+meta {
+  name: JWT-01 Login Mahasiswa (mhs1)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/jwt/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "mhs1",
+    "password": "password"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("accessToken", body.data.accessToken);
+    bru.setEnvVar("refreshToken", body.data.refreshToken);
+  }
+}
+
+tests {
+  test("Login JWT 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("Mengembalikan accessToken & refreshToken", function () {
+    const data = res.getBody().data;
+    expect(data.tokenType).to.equal("Bearer");
+    expect(data.accessToken).to.be.a("string");
+    expect(data.refreshToken).to.be.a("string");
+    expect(data.user.role).to.equal("mahasiswa");
+  });
+}
+

@@ -1,47 +1,116 @@
-name: CI
+name: CI — Next.js Modular Monolith Quality & Build
 
 on:
   push:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  quality:
-    name: Format, build, test
+  lint-typecheck-unit-build:
+    name: Lint, Typecheck, Prisma Validate, Unit Tests & Next Build
     runs-on: ubuntu-latest
 
+    env:
+      NODE_ENV: test
+      TZ: Asia/Jakarta
+      APP_NAME: Manajemen Tugas Mahasiswa
+      APP_URL: http://127.0.0.1:3000
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      BETTER_AUTH_SECRET: ci-test-secret-minimum-32-characters-long-123456
+      DATABASE_URL: mysql://root:ci_password@127.0.0.1:3306/db_manajemen_akademik_test?allowPublicKeyRetrieval=true
+      REDIS_URL: redis://127.0.0.1:6379/1
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.4'
-          extensions: mbstring, pdo_sqlite, sqlite3
-          coverage: none
-
-      - name: Setup Node
+      - name: Setup Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: npm
 
-      - name: Install Composer dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Prepare environment
+      - name: Validate Prisma schema & generate client
         run: |
-          cp .env.example .env
-          php artisan key:generate
+          npm run db:validate
+          npm run db:generate
 
-      - name: Install and build frontend assets
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest unit tests
+        run: npm run test:unit
+
+      - name: Build Next.js production bundle
+        run: npm run build
+
+  integration-tests:
+    name: Integration Tests (MySQL 8.4 + Redis 8)
+    runs-on: ubuntu-latest
+    needs: lint-typecheck-unit-build
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_password
+          MYSQL_DATABASE: db_manajemen_akademik_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:8
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      NODE_ENV: test
+      TZ: Asia/Jakarta
+      APP_NAME: Manajemen Tugas Mahasiswa
+      APP_URL: http://127.0.0.1:3000
+      BETTER_AUTH_URL: http://127.0.0.1:3000
+      BETTER_AUTH_SECRET: ci-test-secret-minimum-32-characters-long-123456
+      DATABASE_URL: mysql://root:ci_password@127.0.0.1:3306/db_manajemen_akademik_test?allowPublicKeyRetrieval=true
+      REDIS_URL: redis://127.0.0.1:6379/1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client & apply migrations
         run: |
-          npm ci
-          npm run build
+          npm run db:generate
+          npx prisma migrate deploy
+          npm run db:seed
 
-      - name: Check code style
-        run: vendor/bin/pint --test
-
-      - name: Run test suite
-        run: php artisan test
+      - name: Run Vitest integration tests
+        run: npm run test:integration

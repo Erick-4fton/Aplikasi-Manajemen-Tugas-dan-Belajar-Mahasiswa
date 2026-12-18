@@ -1,0 +1,86 @@
+:root {
+  color-scheme: light dark;
+
+  --app-radius-sm: 4px;
+  --app-radius: 8px;
+  --app-radius-lg: 12px;
+  --app-sidebar-width: 264px;
+  --app-header-height: 64px;
+
+  --bs-border-radius: var(--app-radius);
+  --bs-font-sans-serif: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+}
+
+:root,
+[data-theme='light'],
+[data-bs-theme='light'] {
+  color-scheme: light;
+
+  --app-bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border: #e2e8f0;
+  --primary: #2563eb;
+  --primary-rgb: 37, 99, 235;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --info: #0369a1;
+
+  --bs-body-bg: var(--app-bg);
+  --bs-body-bg-rgb: 248, 250, 252;
+  --bs-body-color: var(--text-primary);
+  --bs-body-color-rgb: 15, 23, 42;
+  --bs-secondary-color: var(--text-secondary);
+  --bs-secondary-color-rgb: 71, 85, 105;
+  --bs-secondary-bg: var(--surface-muted);
+  --bs-secondary-bg-rgb: 241, 245, 249;
+  --bs-tertiary-color: var(--text-secondary);
+  --bs-tertiary-bg: var(--surface-muted);
+  --bs-emphasis-color: var(--text-primary);
+  --bs-border-color: var(--border);
+  --bs-primary: var(--primary);
+  --bs-primary-rgb: var(--primary-rgb);
+  --bs-link-color: var(--primary);
+  --bs-link-color-rgb: var(--primary-rgb);
+  --bs-link-hover-color: #1d4ed8;
+}
+
+[data-theme='dark'],
+[data-bs-theme='dark'] {
+  color-scheme: dark;
+
+  --app-bg: #0f172a;
+  --surface: #1e293b;
+  --surface-muted: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --border: #475569;
+  --primary: #60a5fa;
+  --primary-rgb: 96, 165, 250;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --info: #7dd3fc;
+
+  --bs-body-bg: var(--app-bg);
+  --bs-body-bg-rgb: 15, 23, 42;
+  --bs-body-color: var(--text-primary);
+  --bs-body-color-rgb: 248, 250, 252;
+  --bs-secondary-color: var(--text-secondary);
+  --bs-secondary-color-rgb: 203, 213, 225;
+  --bs-secondary-bg: var(--surface-muted);
+  --bs-secondary-bg-rgb: 51, 65, 85;
+  --bs-tertiary-color: var(--text-secondary);
+  --bs-tertiary-bg: var(--surface-muted);
+  --bs-emphasis-color: var(--text-primary);
+  --bs-border-color: var(--border);
+  --bs-primary: var(--primary);
+  --bs-primary-rgb: var(--primary-rgb);
+  --bs-link-color: var(--primary);
+  --bs-link-color-rgb: var(--primary-rgb);
+  --bs-link-hover-color: #93c5fd;
+}

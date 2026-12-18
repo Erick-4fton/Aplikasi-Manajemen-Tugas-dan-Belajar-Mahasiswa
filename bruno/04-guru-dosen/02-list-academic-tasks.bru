@@ -1,0 +1,28 @@
+meta {
+  name: DSN-02 List Tugas Akademik
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/guru-dosen/academic-tasks?page=1&limit=15
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 15
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data).to.be.an("array");
+  });
+}
+

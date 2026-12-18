@@ -1,0 +1,22 @@
+meta {
+  name: ADM-25 Detail Monitoring Tugas Akademik
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseUrl}}/admin/academic-monitoring/tasks/{{idAcademicTask}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK (Read-Only)", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

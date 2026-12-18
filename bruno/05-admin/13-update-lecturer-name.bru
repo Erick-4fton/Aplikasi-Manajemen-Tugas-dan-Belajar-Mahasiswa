@@ -1,0 +1,28 @@
+meta {
+  name: ADM-13 Update Nama Guru/Dosen
+  type: http
+  seq: 13
+}
+
+put {
+  url: {{baseUrl}}/admin/lecturers/{{idLecturer}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "nama_lengkap": "Dr. Budi Santoso"
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

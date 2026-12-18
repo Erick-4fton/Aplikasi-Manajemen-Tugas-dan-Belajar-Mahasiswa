@@ -1,0 +1,43 @@
+meta {
+  name: MHS-02 Create Tugas Personal
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/mahasiswa/tasks/personal
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "judul_tugas": "Tugas Bruno {{suffix}}",
+    "deskripsi": "Dibuat lewat koleksi Bruno dengan JWT Bearer.",
+    "deadline": "2026-12-20T16:00:00.000Z"
+  }
+}
+
+script:pre-request {
+  const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+  bru.setVar("suffix", stamp);
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 201 && body && body.data) {
+    bru.setEnvVar("idTugas", body.data.id_tugas);
+  }
+}
+
+tests {
+  test("Create Tugas Personal 201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().data.judul_tugas).to.include("Tugas Bruno");
+  });
+}
+

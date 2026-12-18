@@ -1,0 +1,29 @@
+meta {
+  name: ADM-19 Detail Mata Kuliah
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/admin/courses/{{idMataKuliah}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

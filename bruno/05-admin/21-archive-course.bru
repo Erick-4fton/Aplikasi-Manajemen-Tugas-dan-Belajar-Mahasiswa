@@ -1,0 +1,22 @@
+meta {
+  name: ADM-21 Arsipkan Mata Kuliah
+  type: http
+  seq: 21
+}
+
+patch {
+  url: {{baseUrl}}/admin/courses/{{idMataKuliah}}/archive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

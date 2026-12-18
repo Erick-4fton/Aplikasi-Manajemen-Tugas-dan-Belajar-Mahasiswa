@@ -1,0 +1,38 @@
+meta {
+  name: MHS-07 Update Tugas Personal
+  type: http
+  seq: 7
+}
+
+put {
+  url: {{baseUrl}}/mahasiswa/tasks/personal/{{idTugas}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "judul_tugas": "Tugas Bruno Diperbarui",
+    "deskripsi": "Update via Bruno dengan optimistic locking row_version.",
+    "deadline": "2026-12-21T16:00:00.000Z",
+    "row_version": {{rowVersion}}
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

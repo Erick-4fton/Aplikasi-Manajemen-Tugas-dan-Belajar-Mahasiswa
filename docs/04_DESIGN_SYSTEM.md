@@ -3,14 +3,14 @@
 | Metadata | Value |
 |---|---|
 | Document ID | DOC-04 |
-| Version | 1.3.0 |
-| Status | Draft / values mostly Proposed |
-| Platform | Web |
-| CSS framework | Bootstrap |
+| Version | 2.2.0 |
+| Status | Approved & Synchronized Baseline — SDLC Stage 2 (v2.2.0) |
+| Platform | Responsive Web & Mobile/Android Token Parity |
+| UI/CSS stack | React `19.3.1` + Next.js `15.5.29` + Bootstrap `5.3.9` + Bootstrap Icons `1.13.2` + CSS Custom Properties (`data-theme` & `data-bs-theme`) |
 
 ## 1. Purpose
 
-Menetapkan aturan visual konsisten untuk seluruh halaman web. Design System tidak menentukan business rules atau hak akses; rujukan tetap PRD dan SRS.
+Menetapkan aturan visual konsisten untuk seluruh halaman web React/Next.js. Design System tidak menentukan business rules atau hak akses; rujukan tetap PRD dan SRS.
 
 ## 2. Design principles
 
@@ -24,19 +24,18 @@ Menetapkan aturan visual konsisten untuk seluruh halaman web. Design System tida
 
 ## 3. Technology alignment
 
-- Blade templates sebagai markup server-rendered.
-- Bootstrap sebagai CSS framework.
-- Gunakan Bootstrap utilities dan components sebelum menulis CSS khusus.
-- CSS custom hanya untuk kebutuhan yang tidak tercakup Bootstrap.
-- Jangan menambahkan framework frontend terpisah.
-- Bootstrap major/minor version: **5.3** (`USER-DECIDED`, REC-15).
+- **Next.js `15.5.29` (App Router) + React `19.3.1` + TypeScript `5.9.3`** sebagai penyusun markup UI (Server & Client Components).
+- **Bootstrap `5.3.9` (`5.x`)** CSS utilities dan komponen styling sebagai baseline CSS framework (`USER-DECIDED`, REC-15), diimpor melalui stylesheet global Next.js.
+- **Bootstrap Icons `1.13.2`** (`^1.13.2`) untuk set ikon konsisten.
+- Gunakan Bootstrap utilities dan CSS custom properties sebelum menulis CSS khusus.
+- Interaksi dinamis (modal, offcanvas, dropdown, theme toggle) ditangani oleh **React state** dan event handler yang aksesibel—hindari manipulasi DOM langsung dengan `bootstrap.js` agar tidak berbenturan dengan React hydration.
 
 ## 4. Color tokens
 
-Nilai berikut `PROPOSED`, bukan keputusan warna final. Validasi contrast ratio diperlukan.
+Nilai berikut dipertahankan dari baseline Phase 2 (`PROPOSED`). Validasi contrast ratio wajib tetap 0 violation pada Light dan Dark theme.
 
 ### Light
-| Token | Proposed | Usage |
+| Token | Value | Usage |
 |---|---|---|
 | `--app-bg` | `#F8FAFC` | Latar halaman |
 | `--surface` | `#FFFFFF` | Card/panel |
@@ -51,7 +50,7 @@ Nilai berikut `PROPOSED`, bukan keputusan warna final. Validasi contrast ratio d
 | `--info` | `#0369A1` | Informasi |
 
 ### Dark
-| Token | Proposed | Usage |
+| Token | Value | Usage |
 |---|---|---|
 | `--app-bg` | `#0F172A` | Latar halaman |
 | `--surface` | `#1E293B` | Card/panel |
@@ -79,7 +78,7 @@ Warna semantic hanya alat bantu; label harus selalu tersedia.
 
 ## 5. Typography
 
-Proposed font stack: system UI sans-serif.
+Font stack: system UI sans-serif (`--bs-font-sans-serif`).
 
 | Token | Size | Weight | Usage |
 |---|---:|---|---|
@@ -92,11 +91,11 @@ Proposed font stack: system UI sans-serif.
 | Label | .875rem | 600 | Form labels |
 | Caption | .75rem | 400 | Keterangan sekunder |
 
-Gunakan rem dan biarkan browser zoom bekerja. Jangan mengunci font scaling.
+Gunakan `rem` dan biarkan browser zoom bekerja. Jangan mengunci font scaling.
 
 ## 6. Spacing and layout
 
-Base spacing unit: 4px (proposed).
+Base spacing unit: 4px.
 - 4px: micro gap.
 - 8px: compact gap.
 - 12px: dense group.
@@ -106,81 +105,73 @@ Base spacing unit: 4px (proposed).
 - 48px: large page separation.
 
 Page layout:
-- Desktop: sidebar + header + content.
-- Mobile: offcanvas/compact navigation + content.
+- Desktop (`>= 992px`): sidebar (`264px`) + header (`64px`) + content (`max-width: 1200px`).
+- Mobile (`< 992px`): `MobileBottomNav` 4 destinasi di bawah viewport + `Extended FAB` (`.app-mobile-fab`) + React offcanvas/drawer navigation untuk menu lengkap + konten satu kolom / grid KPI 2×2 (`col-6`).
 - Forms: single column on narrow viewport; optional two columns on wide viewport for independent fields.
-- Tables: responsive wrapper or card presentation.
+- Tables & Lists: kartu terstruktur (`.app-card-subtle`) pada dashboard atau `.table-responsive` wrapper di dalam `.app-card`.
 - Avoid fixed heights for content-heavy panels.
 
 ## 7. Shape, border, elevation
 
-Proposed radii:
-- Small: 4px.
-- Standard: 8px.
-- Large: 12px.
-- Pill: 999px only for compact badges.
+Radii:
+- Small: `4px` (`--app-radius-sm`)
+- Standard: `8px` (`--app-radius`)
+- Large: `12px` (`--app-radius-lg`)
+- Pill: `999px` only for compact badges.
 
 Prefer subtle borders and restrained shadows. Avoid excessive nested cards and heavy elevation.
 
 ## 8. Iconography
 
-Choose one consistent icon set compatible with Blade/Bootstrap. Bootstrap Icons is a proposed option, not final. Icon-only actions require accessible names and tooltips where appropriate. Do not use icon color alone to communicate meaning.
+Bootstrap Icons (`bootstrap-icons`) digunakan secara konsisten. Icon-only actions require `aria-label` dan `title`/tooltip yang sesuai. Do not use icon color alone to communicate meaning.
 
 ## 9. Component states
 
-Every interactive component must define:
+Every interactive React component must define:
 - default;
 - hover (pointer devices);
 - focus-visible;
 - active;
 - disabled;
-- loading where applicable;
-- invalid where applicable.
+- loading (`aria-busy` / disabled submit) where applicable;
+- invalid (`aria-invalid`) where applicable.
 
-Focus ring must remain visible in both themes.
+Focus ring (`2px solid var(--primary)`) must remain visible in both themes.
 
-## 10. Light/Dark theme
+## 10. Light/Dark theme synchronization
 
-User decision: both Light and Dark themes.
+User decision: both Light and Dark themes (`USER-DECIDED`, REC-10), disinkronkan penuh dari SSR hingga interaksi client dan native browser controls:
 
-Implementation recommendation:
-- CSS custom properties for semantic tokens.
-- Root `data-theme="light|dark"` attribute.
-- Persist user preference server-side if a user-preference field is approved; otherwise use a clearly defined session/cookie approach.
-- Theme switch must not modify application data or permissions.
-- Theme preference persistence mechanism: cookie `theme` + atribut `data-theme` (`USER-DECIDED`, REC-10, 2026-11-18). Penyimpanan per akun di database tetap `TBD` dan tidak diimplementasikan.
-- Implementasi awal Phase 2 (`USER-DECIDED`, REC-10, 2026-11-18): preferensi disimpan pada cookie `theme` dan diterapkan melalui `data-theme` di elemen `<html>` oleh layout server-rendered. Pendekatan ini tidak menambah kolom database dan tidak mengubah izin; bila kelak disetujui penyimpanan per akun, cookie tetap menjadi fallback untuk pengunjung.
+- **Single Source of Truth (`src/lib/theme.ts`):**
+  - `applyDocumentTheme()` menyinkronkan secara atomik atribut `data-theme`, `data-bs-theme` (native Bootstrap 5.3 dark mode), properti CSS `documentElement.style.colorScheme`, `<meta name="color-scheme">`, cookie `theme` (`SameSite=Lax`, 1 tahun), serta `localStorage` (`app-theme`).
+  - `subscribeThemeChanges()` menghubungkan `CustomEvent('app:theme-change')`, `MutationObserver` pada `<html>`, dan event `storage` lintas tab sehingga `ThemeToggle` di header dan `AppearanceForm` di `/account/appearance` selalu sinkron seketika.
+- **SSR Bebas FOUC (`src/app/layout.tsx`):** Root Layout membaca cookie `theme` di server dan langsung merender `<html lang="id" data-theme={theme} data-bs-theme={theme} style={{ colorScheme: theme }}>` beserta `<meta name="color-scheme" content={theme} />`.
+- **CSS Tokens (`src/styles/tokens.css`):** Mendeklarasikan variabel aplikasi (`--app-bg`, `--surface`, `--surface-muted`, `--text-primary`, `--text-secondary`, `--border`, `--primary`, dll.) sekaligus memetakan `--bs-body-*`, `--bs-secondary-*`, `--bs-tertiary-*`, dan `--bs-primary-rgb` pada selector `[data-theme]` maupun `[data-bs-theme]`.
+- Theme switch tidak pernah mengubah data bisnis maupun hak akses pengguna.
 
 ## 11. Accessibility
 
-- Target WCAG 2.2 AA as a design goal (`PROPOSED`).
-- Ensure text contrast.
+- Target WCAG 2.2 AA (`0 violation` pada audit `@axe-core/playwright`).
+- Ensure text contrast pada elemen `.table`, `.btn-outline-*`, link, dan nav aktif di Light & Dark mode.
 - Do not convey status using color alone.
-- Keyboard access for navigation, menus, forms, dialogs.
-- Respect reduced-motion preferences.
-- Use semantic HTML landmarks and headings.
-- Tables need headers and captions where appropriate.
+- Keyboard access for navigation, menus, forms, dialogs (`Escape` & focus management).
+- Respect `prefers-reduced-motion: reduce`.
+- Use semantic HTML landmarks (`<header>`, `<nav>`, `<main id="main-content">`, `<footer>`) and skip link.
+- Tables need proper `<thead>`, `<th scope="col">`, and captions where appropriate.
 
-## 12. CSS organization proposal
+## 12. CSS organization
 
 ```text
-resources/
-├── css/
-│   ├── app.css
-│   ├── tokens.css
-│   ├── layout.css
-│   └── components.css
-└── js/
-    └── app.js
+src/styles/
+├── globals.css       # Entry point: bootstrap.min.css, bootstrap-icons.css, tokens, layout, components
+├── tokens.css        # CSS Custom Properties Light/Dark, color-scheme & Bootstrap 5.3 variable mappings
+├── layout.css        # .app-shell, .app-sidebar, .app-header, .app-content, .app-bottom-nav, .app-guest, .skip-link
+└── components.css    # .app-card, .app-card-subtle, .app-filter-pill, .app-mobile-fab, .app-theme-choice, .app-neutral-badge, .table, .btn-outline-*, focus-visible
 ```
 
-Final asset pipeline depends on Laravel version and build tooling selected during implementation.
+## 13. Keputusan Desain yang Telah Dikunci
 
-## 13. Open decisions
-
-- Final palette and brand accent.
-- Final font family.
-- Theme preference per akun di database (cookie tetap menjadi implementasi saat ini).
-- Formal accessibility conformance target.
-
-Status implementasi Phase 2 (2026-11-18): token warna pada §4 dan skala pada §5–§7 dipakai sebagai nilai `PROPOSED` di `resources/css/tokens.css`. Perubahan nilai tidak memerlukan perubahan komponen karena seluruh komponen memakai custom property.
+- **Palet & Aksen Warna:** Slate neutral surfaces (`#F8FAFC`/`#FFFFFF` pada Light; `#0F172A`/`#1E293B` pada Dark) dengan aksen utama biru akademik (`#2563EB` Light / `#60A5FA` teks & outline Dark, tombol solid tetap `#2563EB` dengan teks `#FFFFFF` demi rasio kontras AA).
+- **Tipografi:** System UI sans-serif (`Segoe UI`, `Roboto`, `Noto Sans`, sans-serif) dengan padanan `Roboto` pada token Figma.
+- **Penyimpanan Tema:** Cookie HTTP (`theme`) + sinkronisasi `localStorage` untuk konsistensi SSR tanpa menambah tabel database di luar 12 tabel domain.
+- **Standar Konformitas Aksesibilitas:** **WCAG 2.2 Level AA** terverifikasi otomatis melalui `@axe-core/playwright` (`0 violations`).

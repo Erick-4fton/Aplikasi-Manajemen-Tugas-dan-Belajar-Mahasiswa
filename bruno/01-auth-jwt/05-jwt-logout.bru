@@ -1,0 +1,38 @@
+meta {
+  name: JWT-05 Logout & Revoke Token
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/jwt/logout
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "refreshToken": "{{refreshToken}}"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 200) {
+    bru.setEnvVar("accessToken", "");
+    bru.setEnvVar("refreshToken", "");
+  }
+}
+
+tests {
+  test("Logout JWT 200 OK & token dicabut", function () {
+    expect(res.getStatus()).to.equal(200);
+    const data = res.getBody().data;
+    expect(data.loggedOut).to.equal(true);
+    expect(data.revokedAccess).to.equal(true);
+  });
+}
+

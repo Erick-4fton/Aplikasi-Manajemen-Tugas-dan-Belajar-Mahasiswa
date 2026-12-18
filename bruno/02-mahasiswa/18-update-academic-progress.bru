@@ -1,0 +1,29 @@
+meta {
+  name: MHS-18 Update Progres Tugas Akademik
+  type: http
+  seq: 18
+}
+
+patch {
+  url: {{baseUrl}}/mahasiswa/academic-tasks/{{idAcademicTask}}/progress
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "id_status": 2,
+    "row_version": {{rowVersion}}
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

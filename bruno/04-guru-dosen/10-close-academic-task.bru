@@ -1,0 +1,28 @@
+meta {
+  name: DSN-10 Tutup Tugas Akademik
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/guru-dosen/academic-tasks/{{idAcademicTask}}/close
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "row_version": {{rowVersion}}
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

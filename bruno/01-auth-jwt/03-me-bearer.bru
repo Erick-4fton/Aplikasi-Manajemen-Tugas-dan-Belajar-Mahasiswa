@@ -1,0 +1,23 @@
+meta {
+  name: JWT-03 Get Current User (/auth/me)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK dengan Bearer token", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().data.user.username).to.be.a("string");
+  });
+}
+

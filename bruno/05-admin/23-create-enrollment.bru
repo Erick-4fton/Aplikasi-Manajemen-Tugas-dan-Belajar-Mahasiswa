@@ -1,0 +1,38 @@
+meta {
+  name: ADM-23 Create / Reaktivasi Enrollment
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{baseUrl}}/admin/enrollments
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "id_mahasiswa": {{idStudent}},
+    "id_mata_kuliah": {{idMataKuliah}},
+    "tahun_akademik": "2026/2027",
+    "semester": "Genap"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if ((res.getStatus() === 200 || res.getStatus() === 201) && body && body.data) {
+    bru.setEnvVar("idEnrollment", body.data.id_mahasiswa_mata_kuliah);
+  }
+}
+
+tests {
+  test("Status 200 atau 201", function () {
+    expect([200, 201]).to.include(res.getStatus());
+  });
+}
+

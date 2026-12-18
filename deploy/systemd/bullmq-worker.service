@@ -1,0 +1,22 @@
+[Unit]
+Description=BullMQ Worker & Job Scheduler - Manajemen Tugas Mahasiswa
+After=network-online.target mysql.service redis-server.service
+Requires=redis-server.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/manajemen-tugas/project
+EnvironmentFile=/opt/manajemen-tugas/.env
+ExecStart=/usr/bin/npm run worker:start
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+

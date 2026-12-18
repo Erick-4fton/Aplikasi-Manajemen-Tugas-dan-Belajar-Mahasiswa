@@ -1,0 +1,22 @@
+meta {
+  name: ADM-07 Arsipkan Mahasiswa
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/admin/students/{{idStudent}}/archive
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

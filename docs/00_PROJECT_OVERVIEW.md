@@ -4,13 +4,16 @@
 |---|---|
 | Project | Aplikasi Manajemen Tugas dan Belajar Mahasiswa |
 | Document ID | DOC-00 |
-| Version | 1.3.0 |
-| Status | Draft Baseline — Web Migration |
-| Last Updated | 2026-11-19 |
+| Version | 2.1.0 |
+| Status | Approved Baseline — Next.js Full-Stack Migration (v2.1.0) |
+| Last Updated | 2026-11-29 |
 | Platform | Web Application only |
-| Application Style | Laravel Full-Stack |
-| Frontend | Laravel Blade |
-| Database | MySQL (`db_manajemen_akademik`) |
+| Application Style | Next.js `15.5.29` Full-Stack Modular Monolith |
+| Frontend | Next.js `15.5.29` (App Router) + React `19.3.1` + TypeScript `5.9.3` + Bootstrap `5.3.9` + Bootstrap Icons `1.13.2` |
+| ORM & Database | **Prisma ORM `7.10.1`** (`@prisma/adapter-mariadb`) + **MySQL `8.4 LTS`** (`8.4.13`, `InnoDB`, `utf8mb4`, `db_manajemen_akademik`) via **Prisma Migrate** |
+| Auth & Validation | **Better Auth `1.7.29`** (`username()` plugin, `bcryptjs 3.0.3`) + **Zod `4.6.7`** |
+| Queue & Scheduler | **BullMQ `6.7.10`** (`ioredis 6.1.0`) + **Redis `8` (`8.0.6`)** + Linux Cron |
+| Runtime & DB Access | **Node.js `22 LTS`** (`v22.23.5`, `Server-side only`) |
 
 ## 1. Identitas dan ringkasan
 
@@ -72,24 +75,28 @@ Sistem menyediakan satu aplikasi terpusat dengan pembagian kewenangan Mahasiswa,
 | Area | Keputusan |
 |---|---|
 | Platform | Web Application saja (`USER-DECIDED`) |
-| Frontend | Laravel Blade (`USER-DECIDED`) |
-| Application architecture | Laravel Full-Stack satu aplikasi (`USER-DECIDED`) |
-| Authentication | Laravel Session Authentication (`USER-DECIDED`) |
-| Authorization | Role middleware + Policy/Gate untuk resource (`USER-DECIDED`, 2026-11-19) |
+| Frontend | Next.js `15.5.29` (App Router) + React `19.3.1` + TypeScript `5.9.3` (`USER-DECIDED`, 2026-11-29) |
+| Application architecture | Next.js `15.5.29` Full-Stack Modular Monolith dalam satu repository (`USER-DECIDED`, 2026-11-27) |
+| Authentication | **Better Auth `1.7.29`** (stateful database session `auth_sessions`, `auth_accounts`, `auth_verifications`, plugin `username()`, `generateId: "serial"`, `bcryptjs 3.0.3` untuk `$2y$12$`/`$2b$12$`) (`USER-DECIDED & VERIFIED`, 2026-11-29) |
+| Authorization | Role Guard + Server-side Resource Policy layer (`src/modules/*/policy.ts`) + Prisma query scoping (`USER-DECIDED`) |
+| Validation | **Zod `4.6.7` (`^4.5.4`)** schema validation di server dan reusable pada form client (`USER-DECIDED & VERIFIED`, 2026-11-29) |
 | Login | Username + password (`USER-DECIDED`) |
 | Password recovery | Admin memberikan temporary password (`USER-DECIDED`) |
 | Connectivity | Online-first; koneksi diperlukan (`USER-DECIDED`) |
-| Notification | In-app web notification + Laravel Scheduler (`USER-DECIDED`) |
+| Background jobs & queue | **BullMQ `6.7.10`** (`ioredis 6.1.0`) + **Redis `8` (`8.0.6`, `noeviction`)** (`USER-DECIDED & VERIFIED`, 2026-11-29) |
+| Notification & scheduler | In-app web notification + **Linux Cron + BullMQ Job Scheduler** (`upsertJobScheduler`) (`USER-DECIDED & VERIFIED`, 2026-11-29) |
 | Navigation | Sidebar desktop + navigasi ringkas mobile (`USER-DECIDED`) |
 | Theme | Light dan Dark (`USER-DECIDED`) |
-| CSS | Bootstrap (`USER-DECIDED`) |
-| API | Web Routes dahulu; JSON API bila kebutuhan spesifik muncul (`USER-DECIDED`) |
-| Concurrency | Ditinjau berdasarkan jenis data (`USER-DECIDED`) |
+| CSS | **Bootstrap `5.3.9` (`5.x`)** + **Bootstrap Icons `1.13.2`** + CSS Custom Properties (`USER-DECIDED`, REC-15) |
+| API | Next.js REST API Route Handlers (`/api/...`) + Server Component data loading (`USER-DECIDED`, 2026-11-27) |
+| Concurrency | Ditinjau berdasarkan jenis data + guard `row_version` via Prisma (`USER-DECIDED`) |
 | Browser | Chrome, Firefox, Safari modern (`USER-DECIDED`) |
-| Deployment | Satu VM OCI untuk Nginx, Laravel, dan MySQL (`USER-DECIDED`) |
-| Database | MySQL; nama database `db_manajemen_akademik` (baseline terdahulu) |
-| Server language | PHP melalui Laravel |
-| Runtime versions | Laravel 12.x, PHP 8.4, MySQL 8.4 LTS, Bootstrap 5.3, Bootstrap Icons (`USER-DECIDED`, REC-15); versi Nginx/Ubuntu masih `TBD` |
+| Deployment | Satu VM OCI untuk Nginx, **Node.js `22 LTS`** (Next.js App + BullMQ Worker/Scheduler), **Redis `8`**, dan **MySQL `8.4 LTS`** (`USER-DECIDED`) |
+| Database & ORM | **MySQL `8.4 LTS`** (`8.4.13`, `InnoDB`, `utf8mb4`, `db_manajemen_akademik`) + **Prisma ORM `7.10.1`** (`@prisma/adapter-mariadb@7.10.1`) + **Prisma Migrate `7.x`** (`USER-DECIDED & VERIFIED`, 2026-11-29) |
+| Database access | **Server-side only** (dilarang akses langsung dari client/browser) (`USER-DECIDED`, 2026-11-27) |
+| Migration strategy | **Replace** (Laravel → Next.js; data & skema bisnis lama dipertahankan sejauh kompatibel) (`USER-DECIDED`, 2026-11-27) |
+| Server language | **TypeScript `5.9.3`** pada **Node.js `22 LTS`** (`v22.23.5`) (`USER-DECIDED & VERIFIED`, 2026-11-29) |
+| Testing & QA | **Vitest `5.1.2`** (Unit & Integration), **Playwright `1.65.1`** + `@axe-core/playwright` (E2E & A11y), **TypeScript `5.9.3`**, **ESLint `9.39.5`** (`USER-DECIDED & VERIFIED`, 2026-11-29) |
 
 ## 6. Aturan bisnis yang dipertahankan
 
@@ -116,7 +123,7 @@ Sistem menyediakan satu aplikasi terpusat dengan pembagian kewenangan Mahasiswa,
 21. Arsip akun menonaktifkan akun dan dapat dipulihkan; dosen hanya dapat diarsipkan tanpa mata kuliah non-arsip; restore tidak membackfill progres.
 22. Notifikasi MVP: distribusi tugas akademik, deadline akademik H-1, dan aktivitas belajar 60 menit sebelum mulai; retensi 90 hari; tanpa preferensi per pengguna.
 23. Setelah tugas akademik ditutup, mahasiswa terkunci; dosen pengampu boleh koreksi dengan audit; tugas berarsip terkunci untuk semua.
-24. Otorisasi resource wajib memakai Policy/Gate di samping role middleware dan query scoping.
+24. Otorisasi resource wajib memakai Server-side Policy layer di samping role guard dan query scoping.
 
 ## 7. Ruang lingkup MVP
 
@@ -130,30 +137,30 @@ Sistem menyediakan satu aplikasi terpusat dengan pembagian kewenangan Mahasiswa,
 - Monitoring progres.
 - Aktivitas belajar personal.
 - Riwayat dan arsip.
-- Notifikasi dalam aplikasi web.
+- Notifikasi dalam aplikasi web (didukung BullMQ + Redis dan Cron + BullMQ Job Scheduler).
 - Preferensi Light/Dark.
 - Responsive UI.
 
 ### Out of scope
 - Android native app, Kotlin, Jetpack Compose.
 - Room, WorkManager, offline-first, background device sync.
-- Sanctum personal access token untuk client mobile.
+- Token otentikasi client mobile terpisah.
 - FCM, browser push, dan email notification pada MVP kecuali disetujui kemudian.
 - Integrasi LMS/SIAKAD eksternal.
 - Penilaian, pengumpulan berkas tugas, rubrik nilai, persentase progres, checklist subtask, dan gamifikasi.
 - AI features.
 - Multi-tenant SaaS.
-- Microservices, Kubernetes, dan pemisahan frontend/backend.
+- Microservices, Kubernetes, dan pemisahan repository backend/frontend terpisah.
 
 ## 8. Deployment overview
 
-Target adalah satu VM OCI. Rekomendasi awal sebelumnya adalah VM ARM Ampere A1 dengan 2 OCPU dan 12 GB RAM serta Ubuntu Server ARM64, tetapi ketersediaan kapasitas, kuota, dan parameter final harus diverifikasi saat provisioning. Nginx, PHP-FPM/Laravel, scheduler/queue worker bila digunakan, dan MySQL berjalan pada VM yang sama. HTTPS wajib untuk deployment publik.
+Target adalah satu VM OCI. Rekomendasi awal sebelumnya adalah VM ARM Ampere A1 dengan 2 OCPU dan 12 GB RAM serta Ubuntu Server ARM64, tetapi ketersediaan kapasitas, kuota, dan parameter final harus diverifikasi saat provisioning. Nginx (reverse proxy HTTPS), Node.js (Next.js App Server + BullMQ Worker/Job Scheduler), Redis, dan MySQL berjalan pada VM yang sama. HTTPS wajib untuk deployment publik.
 
-Backup database harus disimpan di luar VM. MySQL tidak boleh dibuka langsung ke internet. Detail backup retention, RPO/RTO, firewall, dan monitoring masih `TBD`.
+Backup database harus disimpan di luar VM. MySQL dan Redis tidak boleh dibuka langsung ke internet. Detail backup retention, RPO/RTO, firewall, dan monitoring masih `TBD`.
 
 ## 9. Dokumen turunan
 
-Lihat `README.md` untuk daftar dan urutan dokumen. PRD menjadi sumber kebutuhan produk; SRS menurunkan kebutuhan yang dapat diuji; DB dan arsitektur menjabarkan implementasi; Testing Strategy mengikat persyaratan ke test case.
+Lihat `README.md` untuk daftar dan urutan dokumen. PRD menjadi sumber kebutuhan produk; SRS menurunkan kebutuhan yang dapat diuji; DB dan arsitektur menjabarkan implementasi Next.js + Prisma + BullMQ; Testing Strategy mengikat persyaratan ke test case; `15_LEGACY_AUDIT_REPORT.md` mencatat hasil audit baseline Laravel sebelum migrasi.
 
 ## 10. Keputusan terbuka
 
@@ -163,10 +170,10 @@ Lihat `README.md` untuk daftar dan urutan dokumen. PRD menjadi sumber kebutuhan 
 | TBD-PO-02 | Waktu pengingat, lead time, preferensi, dan retensi notifikasi | USER-DECIDED (2026-11-19): lihat aturan 22 |
 | TBD-PO-03 | Retensi audit log | OPEN (retensi notifikasi sudah 90 hari) |
 | TBD-PO-04 | Target performa terukur dan kapasitas | OPEN |
-| TBD-PO-05 | Browser support floor dan versi Nginx/Ubuntu; versi aplikasi sudah ditetapkan REC-15 | PARTIALLY DECIDED |
+| TBD-PO-05 | Browser support floor dan versi Nginx/Ubuntu/Node.js/Redis | PARTIALLY DECIDED — Node.js `22 LTS` (`v22.23.5`), Redis `8` (`8.0.6`), MySQL `8.4.13`, BullMQ `6.7.10`, Zod `4.6.7`, Better Auth `1.7.29` terverifikasi (2026-11-29); versi Nginx/Ubuntu OS dikunci saat provisioning OCI |
 | TBD-PO-06 | Parameter final VM OCI, backup, RPO/RTO | OPEN |
 | TBD-PO-07 | Matriks concurrency final per entitas/operasi | PARTIALLY DECIDED |
-| TBD-PO-08 | Finalisasi DDL audit pada CP2; profile/account mapping sudah diimplementasikan | PARTIALLY DECIDED |
+| TBD-PO-08 | Finalisasi konvensi BigInt & schema Prisma | USER-DECIDED & VERIFIED (2026-11-29) — `User.id @map("id_user")`, `generateId: "serial"`, serializer string JSON, `externalTables` |
 | TBD-PO-09 | Alur arsip mahasiswa/guru_dosen dan konsekuensinya | USER-DECIDED (2026-11-19): arsip + restore, akun nonaktif, dosen bebas mata kuliah aktif |
 | TBD-PO-10 | Kebijakan pembaruan progres setelah tugas akademik ditutup | USER-DECIDED (2026-11-19): mahasiswa terkunci; dosen koreksi; arsip terkunci |
 

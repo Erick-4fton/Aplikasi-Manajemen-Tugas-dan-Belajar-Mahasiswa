@@ -1,0 +1,38 @@
+meta {
+  name: DSN-09 Update Tugas Akademik
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/guru-dosen/academic-tasks/{{idAcademicTask}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "judul_tugas": "Tugas Akademik Bruno Diperbarui",
+    "deskripsi": "Update tugas akademik via Bruno.",
+    "deadline": "2026-12-27T16:00:00.000Z",
+    "row_version": {{rowVersion}}
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

@@ -1,0 +1,32 @@
+meta {
+  name: MHS-12 Update Aktivitas Belajar
+  type: http
+  seq: 12
+}
+
+put {
+  url: {{baseUrl}}/mahasiswa/study-activities/{{idAktivitas}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "judul_aktivitas": "Sesi Belajar Bruno Diperbarui",
+    "materi_belajar": "Pendalaman JWT & Bruno Collection",
+    "waktu_mulai": "2026-12-19T09:00:00.000Z",
+    "durasi_menit": 90,
+    "row_version": {{rowVersion}}
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

@@ -1,0 +1,22 @@
+meta {
+  name: ADM-01 Dashboard Admin
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/admin/dashboard
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK untuk role admin", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

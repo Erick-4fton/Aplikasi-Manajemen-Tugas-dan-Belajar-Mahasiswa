@@ -1,0 +1,27 @@
+meta {
+  name: MHS-14 Riwayat Aktivitas Belajar (Arsip)
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/study-history?page=1&limit=15
+  body: none
+  auth: bearer
+}
+
+params:query {
+  page: 1
+  limit: 15
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

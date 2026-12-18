@@ -1,228 +1,89 @@
-# LAPORAN TEKNIS
+# LAPORAN TEKNIS & SERAH TERIMA OPERASIONAL (POST-CUTOVER)
 
 ## Aplikasi Manajemen Tugas dan Belajar Mahasiswa
 
 | Metadata | Nilai |
 |---|---|
 | Nama aplikasi | Manajemen Tugas dan Belajar Mahasiswa |
-| Platform | Web Application (Laravel Full-Stack) |
-| Versi aplikasi | 1.10.0 (Phase 8 selesai) |
-| Framework | Laravel 12.73.0, PHP 8.4.24 |
-| Database | MySQL 8.4 LTS |
-| Frontend | Blade, Bootstrap 5.3.9, Bootstrap Icons 1.13.2, Vite |
-| Deployment | Simulasi lokal + tunnel ngrok (HTTPS) |
-| Penyusun | (isi nama/nim) |
-| Tanggal | 19 November 2026 |
+| Platform | Web Application (Next.js Modular Monolith) |
+| Versi aplikasi | `2.2.0` (Seluruh 7 Tahap SDLC & `CP-1` s.d. `CP-9` selesai) |
+| Framework & UI | Next.js `15.5.29` (App Router), React `19.3.1`, TypeScript `5.9.3`, Bootstrap `5.3.9`, Bootstrap Icons `1.13.2` |
+| Database & ORM | MySQL `8.4 LTS` (`8.4.13`, `InnoDB`, `utf8mb4`), Prisma `7.10.1` (`@prisma/adapter-mariadb`) |
+| Autentikasi & Validasi | Better Auth `1.7.29` (`username()`, stateful `auth_sessions`/`auth_accounts`/`auth_verifications`), `bcryptjs 3.0.3`, Zod `4.6.7` |
+| Queue & Cache | Redis `8` (`8.0.6`, `noeviction`), BullMQ `6.7.10` (`ioredis 6.1.0`), Linux Cron |
+| Target Produksi | Satu VM OCI (Nginx HTTPS, `nextjs-web`, `bullmq-worker`, Redis `8`, MySQL `8.4 LTS`) |
+| Tanggal Laporan | 1 Desember 2026 |
 
 ---
 
-## 1. Ringkasan eksekutif
+## 1. Ringkasan Eksekutif
 
-Aplikasi ini adalah sistem manajemen tugas dan belajar mahasiswa berbasis web
-yang mendukung tiga peran: Mahasiswa, Guru/Dosen, dan Admin. Mahasiswa mengelola
-tugas personal dan aktivitas belajar; Guru/Dosen membuat tugas akademik dan
-memantau progres; Admin mengelola akun, mata kuliah, dan enrollment.
+Migrasi penuh dari baseline legacy Laravel 12 ke **Next.js `15.5.29` + React `19.3.1` + TypeScript `5.9.3` Modular Monolith** telah diselesaikan melalui **Phase 1 hingga Phase 9 (`CP-1` s.d. `CP-9`)**. Seluruh fitur untuk tiga peran (**Mahasiswa**, **Guru/Dosen**, dan **Admin**), kebijakan otorisasi dua lapis (`Role Guard + Policy Layer`), *optimistic locking* (`row_version`), notifikasi terdeduplikasi via **BullMQ `6.7.10` + Redis `8`**, audit aksesibilitas **WCAG 2.2 AA (`0 violations`)**, serta **Zero-Data-Loss Cutover (`Replace` strategy)** telah diverifikasi.
 
-Pengembangan dilakukan bertahap (Phase 0–8) dengan pendekatan test-driven.
-Seluruh 134 test (561 assertion) lulus pada SQLite in-memory dan MySQL 8.4.13.
-Audit aksesibilitas (axe-core, WCAG A/AA) pada seluruh halaman tiga peran
-menghasilkan 0 violation. Deployment dilakukan sebagai simulasi lokal yang
-diekspos lewat tunnel ngrok dengan HTTPS, sesuai instruksi tugas.
+---
 
-## 2. Arsitektur sistem
-
-### 2.1 Komponen
+## 2. Arsitektur Sistem
 
 ```mermaid
-flowchart LR
-    B[Browser] -->|HTTPS| N[ngrok tunnel]
-    N --> A[php artisan serve :8000]
-    A --> L[Laravel 12 / PHP 8.4]
-    L --> M[(MySQL 8.4)]
-    L --> V[Vite assets / public/build]
-    S[Scheduler: notifications:dispatch\nsetiap 15 menit] --> L
-    L -->|session, cache, queue| M
+flowchart TB
+    INTERNET[Internet] --> FW[OCI Security List / UFW :80 :443]
+    FW --> N[Nginx HTTPS + Security Headers]
+    N --> NX[Node.js 22 LTS: Next.js 15.5.29 :3000]
+    WRK[Node.js 22 LTS: BullMQ Worker + Job Scheduler]
+    RD[(Redis 8.0.6 127.0.0.1:6379 - noeviction)]
+    DB[(MySQL 8.4 LTS - db_manajemen_akademik)]
+
+    NX --> DB
+    NX --> RD
+    WRK <--> RD
+    WRK --> DB
 ```
 
-### 2.2 Lapisan aplikasi
+### Lapisan Aplikasi (`src/`)
+- **`src/app/`**: App Router pages (`/` publik, `(auth)/`, `(authenticated)/` untuk Mahasiswa, Guru/Dosen, Admin, halaman `404` `not-found.tsx`) dan REST API Route Handlers (`/api/...` termasuk `/api/health` dan `/api/auth/[...all]`).
+- **`src/modules/`**: Modul domain Modular Monolith (`auth`, `accounts`, `courses`, `enrollments`, `personal-tasks`, `study-activities`, `academic-tasks`, `notifications`, `dashboard`), masing-masing memiliki `schemas.ts` (Zod `4.6.7`), `policy.ts`, dan `service.ts`.
+- **`src/jobs/`**: Koneksi BullMQ `6.7.10` (`maxRetriesPerRequest: null`), queue `notifications`, worker (`notifications-dispatch`, `notifications-cleanup`, `academic-task-assigned`), dan scheduler `upsertJobScheduler` (`Asia/Jakarta`).
+- **`src/lib/`**: `prisma.ts`, `auth.ts`, `auth-prisma-bridge.ts` (stateful MySQL `auth_sessions`, `auth_accounts`, `auth_verifications`), `session.ts`, `rate-limit.ts`, `origin.ts`, `timezone.ts`, `serializer.ts`, dan `logger.ts`.
 
-| Lapisan | Isi |
-|---|---|
-| Presentasi | Blade view, Bootstrap 5, komponen `.app-card`, `.app-sidebar` |
-| Routing | `routes/web.php` (web routes + middleware role) |
-| Controller | `DashboardController`, `PersonalTaskController`, `AcademicTaskController` (student/lecturer/admin), `StudyActivityController`, `AccountController`, `NotificationController` |
-| Otorisasi | Policy/Gate (`app/Policies/`) untuk tiap resource utama, middleware `role` |
-| Layanan | `AcademicTaskService`, `PersonalTaskService`, `EnrollmentService`, `NotificationService`, `AccountArchiveService` |
-| Data | Eloquent model + 14 migrasi (users, mahasiswa, guru_dosen, mata_kuliah, enrollment, tugas, progres, aktivitas belajar, notifikasi, dll.) |
+---
 
-### 2.3 Model data (ringkas)
+## 3. Hasil Cutover Zero-Data-Loss & Paritas Database (Phase 9)
 
-Entitas utama: `User` (role: mahasiswa/guru_dosen/admin), `Mahasiswa`, `GuruDosen`,
-`MataKuliah`, `Enrollment`, `Tugas` (personal/academic), `ProgresTugasAkademik`,
-`AktivitasBelajar`, `Notifikasi`, `Prioritas`, `StatusTugas`, `StatusBelajar`.
+Eksekusi cutover pada `db_manajemen_akademik` telah dijalankan dengan urutan aman:
 
-Relasi kunci: `User` 1–1 `Mahasiswa`/`GuruDosen`; `GuruDosen` 1–N `MataKuliah`;
-`MataKuliah` N–M `Mahasiswa` via `Enrollment`; `Tugas` academic 1–N `ProgresTugasAkademik`.
+1. **Backup Pre-Cutover:** `backups/backup-pre-cutover-20261201-134757.sql` (`59.868` bytes, `19` tabel ter-dump, checksum SHA-256 terverifikasi `OK`).
+2. **Data Hygiene (`npm run cutover:hygiene -- --apply`):** Memperbaiki `2` anomali tugas akademik warisan `DemoDataSeeder` (`id_tugas = 1, 2` agar `id_mahasiswa_pemilik = NULL`, `id_status = NULL`, dan `id_user` milik dosen) serta `2` anomali `notifikasi.dedup_key` (`tugas_baru:1` dan `deadline:1`) menjadi format standar tanpa menghapus baris apa pun.
+3. **Prisma Migrate (`0001_baseline`, `0002_better_auth_cutover`, `0003_drop_laravel_infra_tables`):**
+   - Menambahkan kolom Better Auth (`name`, `email`, `email_verified`, `display_username`) pada `users` dan membuat `auth_sessions`, `auth_accounts`, `auth_verifications` (`InnoDB`, `utf8mb4_unicode_ci`).
+   - Menghapus **7 tabel infrastruktur legacy Laravel** (`sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`) dan menghapus `externalTables` dari `prisma.config.ts`.
+4. **Migrasi Kredensial Idempotent (`npm run cutover:migrate-auth`):**
+   - Eksekusi ke-1: `3/3` user tersinkron ke `auth_accounts` (`provider_id = 'credential'`) dengan hash bcrypt `$2y$12$` legacy tetap utuh.
+   - Eksekusi ke-2: `updatedUsers: 0, syncedAccounts: 3` (terbukti idempotent).
+5. **Verifikasi Paritas (`npm run cutover:verify-parity` & `npm run db:verify-diff`):**
+   - `12/12` tabel domain memiliki jumlah baris **100% identik** sebelum dan sesudah cutover (`users: 3`, `mahasiswa: 1`, `guru_dosen: 1`, `mata_kuliah: 1`, `mahasiswa_mata_kuliah: 1`, `prioritas: 3`, `status_tugas: 3`, `status_belajar: 3`, `tugas: 7`, `aktivitas_belajar: 1`, `tugas_akademik_progress: 2`, `notifikasi: 2`).
+   - `usersWithoutCredentialAccount: 0`, `academicTaskAnomalies: 0`, `notificationAnomalies: 0`, `remainingLaravelTables: []`.
+   - `prisma migrate diff`: **`No difference detected.`**.
 
-## 3. Alur deployment (simulasi)
+---
 
-```mermaid
-sequenceDiagram
-    participant Dev as Pengembang
-    participant DB as MySQL 8.4
-    participant App as Laravel (serve :8000)
-    participant Ng as ngrok
-    participant U as Pengguna/Browser
-    Dev->>DB: migrate + db:seed + app:create-admin
-    Dev->>App: npm run build
-    Dev->>App: php artisan serve
-    Dev->>Ng: ngrok http 8000
-    U->>Ng: https://<domain>.ngrok-free.app
-    Ng->>App: HTTP (X-Forwarded-Proto: https)
-    App->>DB: query
-    App-->>U: HTML + aset HTTPS
-```
+## 4. Hasil Pengujian Terakhir (Pasca-Cutover)
 
-### 3.1 Langkah ringkas
-
-1. `composer install`, `cp .env.example .env`, `php artisan key:generate`.
-2. `npm install && npm run build`.
-3. Isi `.env` (database, `APP_URL`, `TRUSTED_PROXIES=*`, `SESSION_SECURE_COOKIE=true`).
-4. `php artisan migrate && php artisan db:seed`.
-5. `php artisan app:create-admin admin`.
-6. `php artisan serve --host=127.0.0.1 --port=8000`.
-7. `ngrok http 8000`, samakan `APP_URL` dengan domain ngrok, `php artisan config:clear`.
-8. (Opsional) `php artisan schedule:work` untuk demo notifikasi.
-
-Detail lengkap: `docs/11_DEMO_DEPLOYMENT.md`.
-
-## 4. Konfigurasi database dan environment
-
-### 4.1 Tabel (14 migrasi)
-
-`users`, `mahasiswa`, `guru_dosen`, `mata_kuliah`, `enrollment`, `tugas`,
-`tugas_akademik_progress`, `aktivitas_belajar`, `notifikasi`, `prioritas`,
-`status_tugas`, `status_belajar`, `sessions`, `cache` (bawaan Laravel).
-
-### 4.2 Variabel environment kunci
-
-| Variabel | Contoh (demo) | Catatan |
+| Jenis Uji | Perintah | Hasil Terverifikasi |
 |---|---|---|
-| `APP_URL` | `https://abc.ngrok-free.app` | Harus sama dengan domain tunnel; salah → 419/redirect loop. |
-| `DB_CONNECTION` | `mysql` | |
-| `DB_HOST/PORT/DATABASE` | `127.0.0.1 / 3306 / db_manajemen_akademik` | |
-| `SESSION_DRIVER` | `database` | |
-| `SESSION_SECURE_COOKIE` | `true` | Hanya bila seluruh akses via HTTPS. |
-| `TRUSTED_PROXIES` | `*` (demo) / IP Nginx (produksi) | Agar `X-Forwarded-Proto` dipercaya. |
-| `CACHE_STORE` | `database` | |
-| `QUEUE_CONNECTION` | `database` | |
+| **Lint & Typecheck** | `npm run lint && npm run typecheck` | Lulus (exit code `0`) |
+| **Schema Validation & Diff** | `npm run db:validate && npm run db:verify-diff` | Schema valid; `No difference detected.` |
+| **Unit Tests** | `npm run test:unit` | **10/10 file lulus** (Zod, Policy Matrix, JWT, Sistem Pakar `R1–R6`, UI & Theme Sync, A11y Focus) |
+| **Integration Tests** | `npm run test:integration` | **10/10 file lulus** (MySQL 8.4 + Better Auth stateful + JWT + Redis 8 + BullMQ + Holiday API + cutover parity) |
+| **Load / Performance Test** | `npm run test:load` (`scripts/load-test.mjs`) | Uji beban *concurrent* terotomasi terhadap budget `p95 <= 500 ms` (`SRS-NFR-PERF-002`) |
+| **UAT & Bug Fix Report** | `docs/18_UAT_AND_QA_REPORT.md` | `17/17` skenario UAT 4 peran + `5/5` temuan bug teratasi + Berita Acara Sign-Off |
+| **Production Build** | `npm run build` | Lulus (`next build` bersih seluruh route) |
+| **E2E & WCAG 2.2 AA** | `npm run test:e2e` | **12/12 test lulus** (`chromium-desktop` 1280x720 & `chromium-mobile` 390x844), **0 violations** (`@axe-core/playwright`) |
+| **BullMQ Worker & Scheduler** | `node scripts/worker.mjs --smoke && npm run scheduler:sync` | `workerReady: true`, scheduler `notifications-dispatch` & `notifications-cleanup` aktif |
 
-Kredensial database asli tidak disertakan di repositori; `.env` di-ignore oleh git.
+---
 
-## 5. Keamanan
+## 5. Artefak Operasional & Catatan Keterbatasan
 
-| Aspek | Implementasi |
-|---|---|
-| Autentikasi | Laravel Session Authentication, password di-hash (bcrypt). |
-| Otorisasi | Policy/Gate untuk tiap resource utama; middleware `role` membatasi rute per peran. |
-| CSRF | Token CSRF pada semua form POST/PUT/PATCH/DELETE. |
-| Rate limit login | 5 percobaan per menit per throttle key (`LoginRequest`). |
-| Akun nonaktif | Middleware `EnsureAccountIsActive` memblokir akses. |
-| Password sementara | Wajib ganti password + kedaluwarsa 72 jam. |
-| Cookie sesi | `Secure` (demo HTTPS), `HttpOnly`, `SameSite=Lax`. |
-| Proxy/HTTPS | `TRUSTED_PROXIES` + `SESSION_SECURE_COOKIE`; tidak mempercayai proxy bila env kosong. |
-| Arsip akun | Akun diarsipkan dinonaktifkan; dosen hanya dapat diarsipkan tanpa mata kuliah aktif; restore tidak membackfill progres. |
-| Kebocoran resource | Resource milik pengguna lain mengembalikan 404 (bukan 403) agar keberadaannya tidak terbocorkan. |
-| Optimistic locking | `row_version` pada tugas, aktivitas belajar, mata kuliah, dan progres akademik. |
-
-## 6. Backup, monitoring, dan rollback
-
-| Aspek | Prosedur (demo) |
-|---|---|
-| Backup database | `mysqldump -u<user> -p db_manajemen_akademik > backup-$(date +%F).sql` |
-| Restore | `mysql -u<user> -p db_manajemen_akademik < backup-YYYY-MM-DD.sql` |
-| Monitoring | `tail -f storage/logs/laravel.log`, `php artisan about`, endpoint `/up` |
-| Rollback kode | `git log --oneline` → `git checkout <commit>` (tanpa menghapus database) |
-| Rollback migrasi | `php artisan migrate:rollback --step=1` setelah backup |
-
-Untuk produksi, prosedur ini diganti dengan backup terjadwal, monitoring eksternal,
-dan rollback rilis di VM (lihat `docs/10_IMPLEMENTATION_PLAN.md` Phase 9).
-
-## 7. Hasil pengujian
-
-### 7.1 Ringkasan
-
-| Item | Nilai |
-|---|---|
-| Total test | 134 |
-| Assertion | 561 |
-| Database uji | SQLite in-memory dan MySQL 8.4.13 |
-| Hasil | Semua lulus |
-
-### 7.2 Tiga skenario utama
-
-#### Skenario 1 — Autentikasi dan pembatasan role
-- Login mahasiswa → masuk `/mahasiswa/dashboard`.
-- Akses `/admin/dashboard` sebagai mahasiswa → ditolak.
-- Login dosen → `/guru-dosen/dashboard`; login admin → `/admin/dashboard`.
-- **Hasil:** lulus (otorisasi server-side, bukan hanya UI).
-
-#### Skenario 2 — Tugas personal: buat, tampilkan, arsip, riwayat
-- Buat tugas → tampil di daftar dan dashboard.
-- Arsip → hilang dari daftar aktif.
-- Buka riwayat → tugas arsip tetap terlihat.
-- **Hasil:** lulus.
-
-#### Skenario 3 — Tugas akademik: distribusi, progres, koreksi, notifikasi
-- Dosen membuat tugas → progres terdistribusi ke mahasiswa terdaftar.
-- Mahasiswa mengubah status → tersimpan dengan tanggal dan aktor.
-- Dosen mengoreksi → berhasil; mahasiswa terkunci setelah tugas ditutup.
-- Notifikasi distribusi tampil di `/notifications` dan badge unread berkurang.
-- **Hasil:** lulus.
-
-### 7.3 Aksesibilitas
-- Audit Playwright + axe-core pada seluruh halaman tiga peran, Light/Dark,
-  desktop 1280px dan mobile 390px → **0 violation** (WCAG A/AA).
-- Smoke test kompatibilitas lulus di Chromium dan Firefox.
-- WebKit/Safari tidak dapat diuji karena library host tidak tersedia (dicatat sebagai
-  keterbatasan).
-
-## 8. Dokumentasi cara menjalankan aplikasi
-
-Lihat `docs/11_DEMO_DEPLOYMENT.md` dan bagian "Menjalankan aplikasi (demo)" pada
-`README.md`. Ringkas:
-
-```bash
-composer install
-cp .env.example .env
-php artisan key:generate
-npm install && npm run build
-php artisan migrate && php artisan db:seed
-php artisan app:create-admin admin
-php artisan serve --host=127.0.0.1 --port=8000
-# opsional untuk akses publik:
-ngrok http 8000
-```
-
-## 9. Bukti screenshot
-
-Bukti dikumpulkan sebagai screenshot (tanpa video) sesuai `docs/14_SCREENSHOT_CHECKLIST.md`.
-Daftar minimal: halaman login, dashboard tiap peran, daftar tugas personal,
-form buat tugas, arsip/riwayat, tugas akademik, halaman progres, inbox notifikasi,
-halaman appearance Light/Dark, dan URL ngrok di address bar.
-
-## 10. Prompt AI dan verifikasi
-
-Ringkasan prompt, hasil analisis, dan verifikasi mandiri ada di
-`docs/12_AI_PROMPT_LOG.md`. Setiap perubahan kode diverifikasi dengan test
-otomatis dan, bila menyentuh UI, dengan audit Playwright/axe-core.
-
-## 11. Keterbatasan
-
-1. Deployment adalah simulasi lokal + tunnel ngrok, bukan server produksi.
-   Tautan hanya aktif selama demo berjalan.
-2. Paket gratis ngrok menampilkan halaman peringatan dan memiliki kuota terbatas.
-3. Browser WebKit/Safari tidak diuji karena keterbatasan library host.
-4. Timezone form deadline belum dikonversi dari `Asia/Jakarta` (di luar scope
-   Phase 8; dicatat sebagai catatan, belum diperbaiki).
-5. Backup/monitoring/rollback yang didokumentasikan masih prosedur lokal.
+- **Artefak OCI VM & Cloudflare (`deploy/`):** Konfigurasi Nginx (`deploy/nginx/manajemen-tugas.conf`), unit `systemd` (`deploy/systemd/`), konfigurasi PM2 (`deploy/pm2/ecosystem.config.cjs`), konfigurasi Redis produksi (`deploy/redis/redis-production.conf`), cron (`deploy/cron/manajemen-tugas.cron`), skrip provisioning (`deploy/oci/provision-vm.sh`), serta manifest **Cloudflare Tunnel** (`deploy/cloudflare/cloudflared-config.yml` & `cloudflared.service`).
+- **CI/CD & Observability:** Pipeline GitHub Actions modern (`.github/workflows/ci.yml` — Node.js 22 + MySQL 8.4 + Redis 8) dan metrik observability (`uptimeSeconds`, `dbLatencyMs`, `redisLatencyMs`, `memoryMb`) pada `GET /api/health`.
+- **Catatan lingkungan lokal:** Provisioning ke VM OCI publik belum dieksekusi dari workstation lokal karena target server OCI berada di luar lingkungan lokal ini; seluruh konfigurasi, skrip, migrasi, paritas 12 tabel, worker BullMQ, dan verifikasi backup SHA-256 telah diuji secara lokal. Pada drill restore lintas-database (`--target-db db_rollback_drill_tmp`), akun DB aplikasi (`app`) tidak memiliki hak `CREATE DATABASE`, sehingga di produksi prosedur rollback menggunakan `--confirm-overwrite` terhadap DB target atau akun admin DB dengan hak `CREATE DATABASE`.

@@ -1,0 +1,29 @@
+meta {
+  name: MHS-06 Detail Tugas Personal
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/tasks/personal/{{idTugas}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  if (res.getStatus() === 200 && body && body.data) {
+    bru.setEnvVar("rowVersion", body.data.row_version);
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

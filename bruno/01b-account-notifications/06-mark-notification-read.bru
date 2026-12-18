@@ -1,0 +1,22 @@
+meta {
+  name: NOTIF-02 Tandai Satu Dibaca
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/notifications/{{idNotifikasi}}/read
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

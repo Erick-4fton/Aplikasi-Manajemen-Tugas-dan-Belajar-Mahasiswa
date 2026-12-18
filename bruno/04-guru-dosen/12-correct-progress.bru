@@ -1,0 +1,29 @@
+meta {
+  name: DSN-12 Koreksi Progres Mahasiswa
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/guru-dosen/progress/{{idProgress}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "id_status": 3,
+    "row_version": {{rowVersion}}
+  }
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+

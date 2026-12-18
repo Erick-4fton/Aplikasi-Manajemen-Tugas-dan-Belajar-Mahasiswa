@@ -1,0 +1,22 @@
+meta {
+  name: ADM-08 Pulihkan Mahasiswa
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/admin/students/{{idStudent}}/restore
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+tests {
+  test("Status 200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
